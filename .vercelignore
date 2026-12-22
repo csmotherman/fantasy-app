@@ -1,3 +1,7 @@
 scripts/
+tests/
+docs/
 .github/
 README.md
+package.json
+data/corrections.json

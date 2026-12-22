@@ -1,0 +1,498 @@
+{
+ "schema": 2,
+ "name": "Brandon High School",
+ "year": 2026,
+ "source": "Season results and career totals reported from ESPN by the league",
+ "refreshed": "2026-12-22",
+ "managers": [
+  {
+   "id": "carter-s",
+   "name": "Carter S.",
+   "active": true,
+   "team": "Brock's Plantation"
+  },
+  {
+   "id": "preston-h",
+   "name": "Preston H.",
+   "active": true,
+   "team": "Swift"
+  },
+  {
+   "id": "brett-c",
+   "name": "Brett C.",
+   "active": true,
+   "team": "NailsBonesRocks"
+  },
+  {
+   "id": "garrett-p",
+   "name": "Garrett P.",
+   "active": true,
+   "team": "KING QUON"
+  },
+  {
+   "id": "noah-f",
+   "name": "Noah F.",
+   "active": true,
+   "team": "Nigua"
+  },
+  {
+   "id": "jett-h",
+   "name": "Jett H.",
+   "active": true,
+   "team": "Baby Back Gibbs"
+  },
+  {
+   "id": "blaze-l",
+   "name": "Blaze L.",
+   "active": false
+  },
+  {
+   "id": "quinn-h",
+   "name": "Quinn H.",
+   "active": true,
+   "team": "Not Ass"
+  },
+  {
+   "id": "jay-m",
+   "name": "Jay M.",
+   "active": false
+  },
+  {
+   "id": "dom-m",
+   "name": "Dom M.",
+   "active": true,
+   "team": "K9 Unit"
+  },
+  {
+   "id": "aiden-m",
+   "name": "Aiden M.",
+   "active": false
+  },
+  {
+   "id": "jason-m",
+   "name": "Jason M.",
+   "active": false
+  },
+  {
+   "id": "logan-p",
+   "name": "Logan P.",
+   "active": true,
+   "team": "Welcome to the Hamptons"
+  },
+  {
+   "id": "mitchell-d",
+   "name": "Mitchell D.",
+   "active": true,
+   "team": "Brown Schwanz Bowers"
+  }
+ ],
+ "seasons": [
+  {
+   "year": 2018,
+   "size": 8,
+   "status": "complete",
+   "podium": [
+    "brett-c",
+    "jay-m",
+    "aiden-m"
+   ]
+  },
+  {
+   "year": 2019,
+   "size": 10,
+   "status": "complete",
+   "podium": [
+    "carter-s",
+    "brett-c",
+    "garrett-p"
+   ]
+  },
+  {
+   "year": 2020,
+   "size": 10,
+   "status": "complete",
+   "podium": [
+    "brett-c",
+    "garrett-p",
+    "jason-m"
+   ]
+  },
+  {
+   "year": 2021,
+   "size": 10,
+   "status": "complete",
+   "podium": [
+    "blaze-l",
+    "preston-h",
+    "noah-f"
+   ]
+  },
+  {
+   "year": 2022,
+   "size": 10,
+   "status": "complete",
+   "podium": [
+    "brett-c",
+    "carter-s",
+    "preston-h"
+   ]
+  },
+  {
+   "year": 2023,
+   "size": 10,
+   "status": "complete",
+   "podium": [
+    "preston-h",
+    "garrett-p",
+    "carter-s"
+   ]
+  },
+  {
+   "year": 2024,
+   "size": 10,
+   "status": "complete",
+   "podium": [
+    "preston-h",
+    "carter-s",
+    "jett-h"
+   ]
+  },
+  {
+   "year": 2025,
+   "size": 10,
+   "status": "complete",
+   "podium": [
+    "carter-s",
+    "preston-h",
+    "quinn-h"
+   ]
+  },
+  {
+   "year": 2026,
+   "size": 10,
+   "status": "in progress",
+   "podium": null
+  }
+ ],
+ "teams": [],
+ "games": [],
+ "draft": [],
+ "current": [
+  {
+   "m": "dom-m",
+   "name": "K9 Unit",
+   "w": 10,
+   "l": 3,
+   "t": 0
+  },
+  {
+   "m": "jett-h",
+   "name": "Baby Back Gibbs",
+   "w": 8,
+   "l": 5,
+   "t": 0
+  },
+  {
+   "m": "carter-s",
+   "name": "Brock's Plantation",
+   "w": 8,
+   "l": 5,
+   "t": 0
+  },
+  {
+   "m": "noah-f",
+   "name": "Nigua",
+   "w": 7,
+   "l": 6,
+   "t": 0
+  },
+  {
+   "m": "preston-h",
+   "name": "Swift",
+   "w": 7,
+   "l": 6,
+   "t": 0
+  },
+  {
+   "m": "mitchell-d",
+   "name": "Brown Schwanz Bowers",
+   "w": 6,
+   "l": 7,
+   "t": 0
+  },
+  {
+   "m": "brett-c",
+   "name": "NailsBonesRocks",
+   "w": 6,
+   "l": 7,
+   "t": 0
+  },
+  {
+   "m": "quinn-h",
+   "name": "Not Ass",
+   "w": 5,
+   "l": 8,
+   "t": 0
+  },
+  {
+   "m": "garrett-p",
+   "name": "KING QUON",
+   "w": 4,
+   "l": 9,
+   "t": 0
+  },
+  {
+   "m": "logan-p",
+   "name": "Welcome to the Hamptons",
+   "w": 4,
+   "l": 9,
+   "t": 0
+  }
+ ],
+ "summary": {
+  "careers": [
+   {
+    "m": "carter-s",
+    "seasons": 9,
+    "w": 72,
+    "l": 43,
+    "t": 0,
+    "playoffs": 7,
+    "scoringTitles": 3
+   },
+   {
+    "m": "preston-h",
+    "seasons": 9,
+    "w": 73,
+    "l": 42,
+    "t": 0,
+    "playoffs": 6,
+    "scoringTitles": 2
+   },
+   {
+    "m": "brett-c",
+    "seasons": 9,
+    "w": 55,
+    "l": 60,
+    "t": 0,
+    "playoffs": 5,
+    "scoringTitles": 0
+   },
+   {
+    "m": "garrett-p",
+    "seasons": 9,
+    "w": 59,
+    "l": 56,
+    "t": 0,
+    "playoffs": 4,
+    "scoringTitles": 0
+   },
+   {
+    "m": "noah-f",
+    "seasons": 7,
+    "w": 46,
+    "l": 44,
+    "t": 0,
+    "playoffs": 3,
+    "scoringTitles": 0
+   },
+   {
+    "m": "jett-h",
+    "seasons": 9,
+    "w": 52,
+    "l": 63,
+    "t": 0,
+    "playoffs": 2,
+    "scoringTitles": 3
+   },
+   {
+    "m": "blaze-l",
+    "seasons": 4,
+    "w": 20,
+    "l": 30,
+    "t": 0,
+    "playoffs": 1,
+    "scoringTitles": 0
+   },
+   {
+    "m": "quinn-h",
+    "seasons": 8,
+    "w": 51,
+    "l": 51,
+    "t": 0,
+    "playoffs": 4,
+    "scoringTitles": 0
+   },
+   {
+    "m": "jay-m",
+    "seasons": 1,
+    "w": 6,
+    "l": 7,
+    "t": 0,
+    "playoffs": 1,
+    "scoringTitles": 0
+   },
+   {
+    "m": "dom-m",
+    "seasons": 4,
+    "w": 28,
+    "l": 24,
+    "t": 0,
+    "playoffs": 1,
+    "scoringTitles": 1
+   },
+   {
+    "m": "aiden-m",
+    "seasons": 2,
+    "w": 13,
+    "l": 12,
+    "t": 0,
+    "playoffs": 1,
+    "scoringTitles": 0
+   },
+   {
+    "m": "jason-m",
+    "seasons": 6,
+    "w": 33,
+    "l": 43,
+    "t": 0,
+    "playoffs": 1,
+    "scoringTitles": 0
+   },
+   {
+    "m": "logan-p",
+    "seasons": 2,
+    "w": 10,
+    "l": 16,
+    "t": 0,
+    "playoffs": 0,
+    "scoringTitles": 0
+   },
+   {
+    "m": "mitchell-d",
+    "seasons": 9,
+    "w": 44,
+    "l": 71,
+    "t": 0,
+    "playoffs": 0,
+    "scoringTitles": 0
+   }
+  ]
+ },
+ "verified": {
+  "podium": {
+   "2018": [
+    "brett-c",
+    "jay-m",
+    "aiden-m"
+   ],
+   "2019": [
+    "carter-s",
+    "brett-c",
+    "garrett-p"
+   ],
+   "2020": [
+    "brett-c",
+    "garrett-p",
+    "jason-m"
+   ],
+   "2021": [
+    "blaze-l",
+    "preston-h",
+    "noah-f"
+   ],
+   "2022": [
+    "brett-c",
+    "carter-s",
+    "preston-h"
+   ],
+   "2023": [
+    "preston-h",
+    "garrett-p",
+    "carter-s"
+   ],
+   "2024": [
+    "preston-h",
+    "carter-s",
+    "jett-h"
+   ],
+   "2025": [
+    "carter-s",
+    "preston-h",
+    "quinn-h"
+   ]
+  },
+  "careers": [
+   {
+    "m": "carter-s",
+    "w": 72,
+    "l": 43
+   },
+   {
+    "m": "preston-h",
+    "w": 73,
+    "l": 42
+   },
+   {
+    "m": "brett-c",
+    "w": 55,
+    "l": 60
+   },
+   {
+    "m": "garrett-p",
+    "w": 59,
+    "l": 56
+   },
+   {
+    "m": "noah-f",
+    "w": 46,
+    "l": 44
+   },
+   {
+    "m": "jett-h",
+    "w": 52,
+    "l": 63
+   },
+   {
+    "m": "blaze-l",
+    "w": 20,
+    "l": 30
+   },
+   {
+    "m": "quinn-h",
+    "w": 51,
+    "l": 51
+   },
+   {
+    "m": "jay-m",
+    "w": 6,
+    "l": 7
+   },
+   {
+    "m": "dom-m",
+    "w": 28,
+    "l": 24
+   },
+   {
+    "m": "aiden-m",
+    "w": 13,
+    "l": 12
+   },
+   {
+    "m": "jason-m",
+    "w": 33,
+    "l": 43
+   },
+   {
+    "m": "logan-p",
+    "w": 10,
+    "l": 16
+   },
+   {
+    "m": "mitchell-d",
+    "w": 44,
+    "l": 71
+   }
+  ]
+ }
+}

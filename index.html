@@ -5,25 +5,24 @@
 <title>Brandon High School league history</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#08281c">
+<meta name="theme-color" content="#0b100d">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<p id="sample" hidden>Preview with made-up scores. Champions and names are real, but every other number is a stand-in.</p>
-<header><div class="in"><a id="brand" href="#home">League history</a><nav id="menu" aria-label="Main"></nav></div></header>
-<main id="main"></main>
-<footer><div class="in"><p id="updated"></p><p>Unofficial fan page. Not affiliated with ESPN.</p></div></footer>
-<nav id="tabs" aria-label="Main"></nav>
-<div id="tip" role="status" hidden></div>
-<dialog id="share" aria-labelledby="shareTitle"><h2 id="shareTitle">Share image</h2><img id="shareImg" alt="">
-  <div class="tools"><button type="button" id="shareSend" hidden>Send it</button><a id="shareSave" class="btn" download="league.png">Save image</a><button type="button" id="shareClose">Close</button></div></dialog>
-<script src="config.js"></script>
-<script src="data/league.js"></script>
-<script src="stats.js"></script>
-<script src="app.js"></script>
+<a class="skip" href="#main" onclick="document.getElementById('main').focus();return false">Skip to content</a>
+<header><div class="bar"><a id="brand" href="#home"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3l17 5v14c0 11-7 18-17 23C14 40 7 33 7 22V8z" fill="#1f6b4a" stroke="#d9b24c" stroke-width="2"/><path d="M11 24Q24 9 37 24Q24 39 11 24z" fill="#d9b24c"/><path d="M18 24h12M21 21v6M24 21v6M27 21v6" stroke="#14100a" stroke-width="1.800" stroke-linecap="round"/></svg><span>League history</span></a>
+  <nav id="nav" aria-label="Main"></nav><button type="button" class="quiet" data-find aria-label="Search the site"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 1 0 4.200 12.600l5.100 5.100 1.600-1.600-5.100-5.100A7 7 0 0 0 10 3zm0 2.300a4.700 4.700 0 1 1 0 9.400 4.700 4.700 0 0 1 0-9.400z"/></svg><span>Search</span></button></div></header>
+<main id="main" tabindex="-1"><p class="loading" role="status">Loading league history</p></main>
+<footer id="foot"></footer>
+<nav id="tabs" aria-label="Main"></nav><a href="#more" id="moreBtn" data-more role="button">More</a>
+<dialog id="sheet" aria-label="All sections"><div class="dh"><h2>All sections</h2><button type="button" class="quiet" data-close>Close</button></div><nav></nav></dialog>
+<dialog id="find" aria-label="Search"><input id="findIn" type="search" placeholder="Search managers, seasons, games, records" aria-label="Search" autocomplete="off"><ul id="findOut" aria-live="polite"></ul></dialog>
+<dialog id="shareBox" aria-label="Share image"><div class="dh"><h2>Share image</h2><button type="button" class="quiet" data-close>Close</button></div><img id="shImg" alt=""><div class="row"><button type="button" id="shSend" hidden>Send it</button><a class="btn" id="shSave" download="league.png">Save image</a></div></dialog>
+<div id="tip" role="status" hidden></div><div id="toast" role="status" hidden></div>
+<script type="module" src="src/app.js"></script>
 </body>
 </html>

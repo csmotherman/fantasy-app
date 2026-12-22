@@ -1,26 +1,52 @@
-# Fantasy league history
+# Brandon High School fantasy football history
 
-Champions, all-time rankings, luck, rivalries and records for one ESPN fantasy football league, built for phones first. It's a plain static site with no build step: open `index.html` to view it.
+A statistics site and archive for one ESPN fantasy football league. Plain HTML, CSS and JavaScript modules: no build step, no dependencies.
 
-## Load your league's data
+## Load or refresh the data
 
-    pip install requests
-    ESPN_S2='...' SWID='{...}' python scripts/fetch_league.py
+**In a notebook** that already has your cookies in `ESPN_S2` and `SWID`:
 
-`ESPN_S2` and `SWID` work like a password. Never put them in a file in this repository. Last names are shortened to an initial; set `FULL_NAMES=1` to keep them.
+    import requests
+    exec(requests.get("https://raw.githubusercontent.com/csmotherman/fantasy-app/main/scripts/fetch_league.py").text)
+    run(1378398, ESPN_S2, SWID)
 
-## Put it online with Vercel
+That saves `league.json` next to the notebook. Then, in this project:
 
-1. In Vercel, choose Add New, then Project, and import this repository.
-2. Leave every setting as it is. There's no build step, and `vercel.json` handles the rest.
-3. Select Deploy.
+    python scripts/fetch_league.py import path/to/league.json --dry-run   # preview
+    python scripts/fetch_league.py import path/to/league.json             # save
+    npm run validate                                                      # check it against official standings
 
-Every push to `main` redeploys the site. A deployed page is visible to anyone with the link, including managers' names. On a phone, use Add to Home Screen to open it like an app.
+**Straight from the command line:** `ESPN_S2='...' SWID='{...}' python scripts/fetch_league.py`
 
-## Update it automatically (optional)
+- Imports add and update; they never delete. Running one twice changes nothing.
+- A season that fails to load keeps its saved data.
+- The cookies work like a password. Never put them in a file here. ESPN account IDs are never saved, and last names are shortened to an initial (`FULL_NAMES=1` keeps them).
 
-`.github/workflows/update.yml` refreshes the data on Tuesdays during the season. Add `ESPN_S2` and `SWID` under Settings, Secrets and variables, Actions. They expire now and then, and the job fails until you replace them.
+**By hand:** import a CSV with the columns `season,week,type,manager_a,manager_b,score_a,score_b`. Types are `REG`, `WB` (championship bracket), `3P` (third-place game) and `CONS`.
 
-## Change the rules
+**Corrections:** add to `data/corrections.json`, for example `[{"id": "2021-3-14", "as": 101.2, "reason": "stat correction", "date": "2026-12-22"}]`. They're reapplied on every import and listed on the Data coverage page.
 
-All the maths is in `stats.js` and the pages are in `app.js`. Edit `config.js` for point values, playoff size, people listed under two names, and seasons ESPN doesn't have.
+**Automatic updates (optional):** `.github/workflows/update.yml` refreshes the data on Tuesdays in season once you add `ESPN_S2` and `SWID` under Settings, Secrets and variables, Actions. It won't publish data that fails validation.
+
+Only people who can push to this repository can publish data. There's no admin login on the site, so there's nothing there to break into.
+
+## Run and test
+
+    npm start        # http://localhost:8000
+    npm test         # statistics engine and importer
+    npm run validate # the real data
+
+## Where things are
+
+| Path | What it does |
+|---|---|
+| `src/engine.js` | Every calculation: records, all-play, expected wins, luck, playoffs, awards, ratings, simulations, validation |
+| `src/records.js` | The record book: one definition per record |
+| `src/insights.js` | Recaps, scouting reports, facts and record watch, written from the numbers |
+| `src/pages.js`, `src/ui.js`, `src/app.js` | Pages; tables, charts and art; routing, search and sharing |
+| `src/guide.js` | The stats guide |
+| `config.js` | Legacy weights and minimum sample sizes |
+| `data/league.json` | The league |
+| `docs/PLAN.md` | Audit, plan and what's left |
+
+Pushing to `main` deploys to Vercel.
