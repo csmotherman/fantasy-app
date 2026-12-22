@@ -128,3 +128,13 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--s1);colo
 .personal-trophies small{font-size:.72rem;color:var(--soft)}
 .feature-card{background:var(--s1)}
 .feature-card span:not(.feature-open),.crumb,.home-feature .eyebrow,.home-upcoming li>span,.home-champion small{color:var(--soft)}
+.home-tools .feature-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.home-tools .ph{margin-bottom:10px}
+.home-feature{margin:0;padding:20px}
+.home-feature h2{font-size:1.45rem}
+.home-tools .feature-card{min-height:84px}
+.custom-weights{display:grid;grid-template-columns:repeat(5,minmax(90px,1fr));gap:8px;flex:1 1 100%}
+.custom-weights label{display:grid;gap:4px;min-width:0;font-size:.85rem}
+.custom-weights input{width:100%;min-width:0}
+@media(max-width:680px){.home-tools .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-feature{padding:16px}.custom-weights{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.home-tools .feature-grid{grid-template-columns:1fr}}
