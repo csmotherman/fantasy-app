@@ -5,25 +5,29 @@
 <title>Brandon High School league history</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1f4fa8">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Libre+Franklin:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <header class="top"><div class="in"><a class="brand" href="#home" id="brand">Brandon High School</a><nav id="tabs" aria-label="Main"></nav></div></header>
 
 <main id="main">
-  <div class="view" id="v-home">
-    <div class="wall"><div class="in"><h1 id="name" tabindex="-1">Brandon High School</h1><p id="finding"></p><ol id="banners" tabindex="0" aria-label="Champions by year"></ol></div><div class="floor"></div></div>
-    <div class="in pad"><div class="head"><h2>Best of all time</h2><a href="#rankings">Full rankings</a></div><ol id="top3"></ol>
-      <div class="head"><h2>Every season</h2></div><ol id="years"></ol></div>
+  <div class="view in pad" id="v-home">
+    <h1 id="name" tabindex="-1">Brandon High School</h1>
+    <p class="lede" id="finding"></p>
+    <a id="champ" href="#season"></a>
+    <ul id="sections"></ul>
+    <h2>Champions</h2><ol id="banners"></ol>
+    <div class="head"><h2>Top managers</h2><a href="#rankings">Full rankings</a></div><ol id="top3"></ol>
   </div>
   <div class="view in pad" id="v-rankings" hidden>
     <h1 tabindex="-1">All-time managers</h1>
-    <p class="lede">Points for what each manager did every season. Each pennant is a championship. Tap a manager to see their history.</p>
+    <p class="lede">Points for what each manager did every season. Each flag is a championship. Tap a name for their history.</p>
     <div class="row"><button type="button" id="saveRank">Share image</button><label class="toggle"><input type="checkbox" id="former"> Former managers</label></div>
     <ol id="ranks"></ol>
     <details><summary>Change what counts</summary><div id="sliders"></div><button type="button" id="reset">Reset to league points</button></details>

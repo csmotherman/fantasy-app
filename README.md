@@ -9,9 +9,13 @@ Champions, all-time rankings, luck, rivalries and records for one ESPN fantasy f
 
 `ESPN_S2` and `SWID` work like a password. Never put them in a file in this repository. Last names are shortened to an initial; set `FULL_NAMES=1` to keep them.
 
-## Put it online
+## Put it online with Vercel
 
-In the repository, open Settings, then Pages. Choose "Deploy from a branch", then `main` and `/ (root)`. A published page is visible to anyone, including managers' names. On a phone, use Add to Home Screen to open it like an app.
+1. In Vercel, choose Add New, then Project, and import this repository.
+2. Leave every setting as it is. There's no build step, and `vercel.json` handles the rest.
+3. Select Deploy.
+
+Every push to `main` redeploys the site. A deployed page is visible to anyone with the link, including managers' names. On a phone, use Add to Home Screen to open it like an app.
 
 ## Update it automatically (optional)
 

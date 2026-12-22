@@ -96,11 +96,17 @@ function home() {
   const most = Math.max(...Object.values(count)), lead = Object.keys(count).filter(m => count[m] === most);
   $("name").textContent = $("brand").textContent = L.name;
   $("finding").textContent = `${plural(won.length, "season")}, ${plural(Object.keys(count).length, "champion")}. ` +
-    (lead.length === 1 ? `${lead[0]} has the most banners with ${most}.` : `${lead.join(" and ")} are tied with ${most} each.`);
-  $("banners").innerHTML = years.map(y => podium[y]
-    ? `<li><a class="felt" href="#season-${y}"><b>${y}</b><span>${esc(podium[y][0])}</span>${podium[y][1] ? `<small>over ${esc(podium[y][1])}</small>` : ""}</a></li>`
-    : `<li><a class="felt open" href="#season-${y}"><b>${y}</b><small>Still to be won</small></a></li>`).join("");
-  $("years").innerHTML = years.map(y => `<li><a href="#season-${y}"><b>${y}</b><span>${podium[y] ? esc(podium[y][0]) + (podium[y][1] ? `<small>beat ${esc(podium[y][1])} in the final</small>` : "") : "Season in progress"}</span></a></li>`).join("");
+    (lead.length === 1 ? `${lead[0]} has the most titles with ${most}.` : `${lead.join(" and ")} are tied with ${most} titles each.`);
+
+  const y = Math.max(...won), [first, second] = podium[y];
+  $("champ").href = "#season-" + y;
+  $("champ").innerHTML = `<span>${y === L.year ? "Champion" : "Defending champion"}</span><b>${esc(first)}</b><span>${second ? `Beat ${esc(second)} in the ${y} final` : y}</span>${pens(count[first])}`;
+
+  const top = ranked()[0];
+  const about = { rankings: `${top.manager} leads with ${points(top.pts)} points`, season: `Every year from ${years.at(-1)} to ${years[0]}`,
+    luck: "Who won more than their scores deserved", rivals: "Head-to-head records for any two managers", records: "Highest scores, blowouts and streaks" };
+  $("sections").innerHTML = TABS.filter(([k]) => k !== "home").map(([k, t]) => `<li><a href="#${k}">${icon(k)}<span>${t}<small>${esc(about[k])}</small></span></a></li>`).join("");
+  $("banners").innerHTML = years.map(v => `<li><a href="#season-${v}"><small>${v}</small><b>${podium[v] ? esc(podium[v][0]) : "In progress"}</b></a></li>`).join("");
 }
 
 /* ---------- Rankings ---------- */
@@ -244,20 +250,19 @@ function recordView() {
 
 /* ---------- Share image ---------- */
 async function shareCard(title, sub, rows) {
-  try { await Promise.all([document.fonts.load("40px Graduate"), document.fonts.load("600 30px 'Libre Franklin'")]); } catch {}
-  const W = 1080, H = 330 + rows.length * 78, c = document.createElement("canvas"), x = c.getContext("2d");
+  try { await Promise.all([document.fonts.load("700 40px Geist"), document.fonts.load("500 30px Geist")]); } catch {}
+  const W = 1080, H = 250 + rows.length * 78, c = document.createElement("canvas"), x = c.getContext("2d");
   c.width = W; c.height = H;
-  x.fillStyle = "#1f4fa8"; x.fillRect(0, 0, W, H);
-  x.fillStyle = "#cf9a55"; x.fillRect(0, H - 26, W, 26); x.fillStyle = "#171a2b"; x.fillRect(0, H - 32, W, 6);
-  x.fillStyle = "#fff"; x.font = "62px Graduate, Rockwell, serif"; x.fillText(title, 60, 112, W - 120);
-  x.font = "600 28px 'Libre Franklin', sans-serif"; x.fillText(sub, 60, 162, W - 120);
+  x.fillStyle = "#2447e6"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#fff"; x.font = "700 64px Geist, system-ui, sans-serif"; x.fillText(title, 60, 112, W - 120);
+  x.font = "400 28px Geist, system-ui, sans-serif"; x.fillText(sub, 60, 162, W - 120);
   const top = Math.max(...rows.map(r => Math.abs(r.v))) || 1;
   rows.forEach((r, i) => {
     const y = 214 + i * 78;
-    x.fillStyle = "#fff"; x.textAlign = "left"; x.font = "600 30px 'Libre Franklin', sans-serif"; x.fillText(r.l, 60, y + 38, 330);
-    x.fillStyle = r.v < 0 ? "#f3a2a3" : "#fbfaf6"; const w = Math.max(3, Math.abs(r.v) / top * 420); x.fillRect(410, y + 10, w, 38);
-    x.fillStyle = "#ff6d74"; for (let n = 0; n < (r.pens || 0); n++) { const px = 424 + w + n * 24; if (px > 885) break; x.beginPath(); x.moveTo(px, y + 17); x.lineTo(px + 20, y + 29); x.lineTo(px, y + 41); x.fill(); }
-    x.fillStyle = "#fff"; x.textAlign = "right"; x.font = "36px Graduate, Rockwell, serif"; x.fillText(r.t, W - 60, y + 42);
+    x.fillStyle = "#fff"; x.textAlign = "left"; x.font = "500 30px Geist, system-ui, sans-serif"; x.fillText(r.l, 60, y + 38, 330);
+    x.fillStyle = r.v < 0 ? "#ffb3a8" : "#ffffff"; const w = Math.max(3, Math.abs(r.v) / top * 420); x.fillRect(410, y + 10, w, 38);
+    x.fillStyle = "#ffd166"; for (let n = 0; n < (r.pens || 0); n++) { const px = 424 + w + n * 24; if (px > 885) break; x.beginPath(); x.moveTo(px, y + 17); x.lineTo(px + 20, y + 29); x.lineTo(px, y + 41); x.fill(); }
+    x.fillStyle = "#fff"; x.textAlign = "right"; x.font = "600 34px Geist, system-ui, sans-serif"; x.fillText(r.t, W - 60, y + 42);
   });
   const url = c.toDataURL("image/png");
   $("shareImg").src = url; $("shareImg").alt = `${title}: ` + rows.map(r => `${r.l} ${r.t}`).join(", "); $("shareSave").href = url;
@@ -278,13 +283,14 @@ const ICON = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", rankings: "M4 20v-7h4v7zM10 20V5h4v15zM16 20V10h4v10z", season: "M5 4h14v11l-7 6-7-6z",
   luck: "M12 3l2.600 6.200 6.400.5-4.900 4.200 1.500 6.500-5.600-3.500-5.600 3.500 1.500-6.500L3 9.700l6.400-.5z", rivals: "M4 5l7 7-7 7zM20 5l-7 7 7 7z", records: "M6 3h12v7a6 6 0 0 1-5 5.900V18h4v3H7v-3h4v-2.100A6 6 0 0 1 6 10z" };
 // Luck, rivals and records need every game, so they appear once the full export is loaded.
-const TABS = full ? [["home", "Home"], ["rankings", "Rankings"], ["luck", "Luck"], ["rivals", "Rivals"], ["records", "Records"]] : [["home", "Home"], ["rankings", "Rankings"], ["season", "Seasons"]];
+const TABS = [["home", "Home"], ["rankings", "Rankings"], ["season", "Seasons"], ...(full ? [["luck", "Luck"], ["rivals", "Rivals"], ["records", "Records"]] : [])];
+const icon = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 const DRAW = { home, rankings, luck: luckView, rivals: rivalView, records: recordView };
 function route(first) {
   const h = location.hash.slice(1), who = h.startsWith("manager-") && base.find(b => b.seasons && slug(b.manager) === h.slice(8));
   let view = h in DRAW && (full || TABS.some(t => t[0] === h)) ? h : "home", tab = view;
   if (h === "season" || h.startsWith("season-")) {
-    const y = +h.slice(7); view = "season"; tab = full ? "home" : "season";
+    const y = +h.slice(7); view = tab = "season";
     seasonView(years.includes(y) ? y : years.find(v => podium[v]));
   } else if (who) { view = "manager"; tab = "rankings"; managerView(who.manager); }
   else DRAW[view]();
@@ -293,7 +299,7 @@ function route(first) {
   if (view === "season") { const p = $("seasonPick"), c = p.querySelector("[aria-current]"); p.scrollLeft = c.offsetLeft - p.offsetLeft - 60; }
   if (!first) { scrollTo(0, 0); document.querySelector(`#v-${view} h1`).focus({ preventScroll: true }); }
 }
-$("tabs").innerHTML = TABS.map(([k, t]) => `<a href="#${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[k]}"/></svg>${t}</a>`).join("");
+$("tabs").innerHTML = TABS.map(([k, t]) => `<a href="#${k}">${icon(k)}${t}</a>`).join("");
 $("former").addEventListener("change", () => { save(); rankings(); });
 addEventListener("hashchange", () => route());
 sliders(); rankings(); route(true);
