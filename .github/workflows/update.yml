@@ -15,7 +15,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python scripts/fetch_league.py
+      - run: |
+          if [ -z "$ESPN_S2" ]; then echo "ESPN_S2 isn't set, so there's nothing to update."; exit 0; fi
+          python scripts/fetch_league.py
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           SWID: ${{ secrets.SWID }}
