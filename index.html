@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brandon High School league history</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1f4fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Graduate&family=Libre+Franklin:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div class="in"><a class="brand" href="#home" id="brand">Brandon High School</a><nav id="tabs" aria-label="Main"></nav></div></header>
+
+<main id="main">
+  <div class="view" id="v-home">
+    <div class="wall"><div class="in"><h1 id="name" tabindex="-1">Brandon High School</h1><p id="finding"></p><ol id="banners" tabindex="0" aria-label="Champions by year"></ol></div><div class="floor"></div></div>
+    <div class="in pad"><div class="head"><h2>Best of all time</h2><a href="#rankings">Full rankings</a></div><ol id="top3"></ol>
+      <div class="head"><h2>Every season</h2></div><ol id="years"></ol></div>
+  </div>
+  <div class="view in pad" id="v-rankings" hidden>
+    <h1 tabindex="-1">All-time managers</h1>
+    <p class="lede">Points for what each manager did every season. Each pennant is a championship. Tap a manager to see their history.</p>
+    <div class="row"><button type="button" id="saveRank">Share image</button><label class="toggle"><input type="checkbox" id="former"> Former managers</label></div>
+    <ol id="ranks"></ol>
+    <details><summary>Change what counts</summary><div id="sliders"></div><button type="button" id="reset">Reset to league points</button></details>
+    <div id="bestWrap" hidden><h2>Best single seasons</h2><p class="lede">Scoring against that year's average, plus record, plus a bonus for reaching the final.</p><ol id="best"></ol></div>
+  </div>
+  <div class="view in pad" id="v-season" hidden><h1 tabindex="-1" id="seasonTitle"></h1><div id="seasonPick" class="chips" role="group" aria-label="Season"></div><div id="seasonBody"></div></div>
+  <div class="view in pad" id="v-manager" hidden><a href="#rankings" class="back">All managers</a><h1 tabindex="-1" id="mName"></h1><div id="mBody"></div></div>
+  <div class="view in pad" id="v-luck" hidden><h1 tabindex="-1">Who got lucky</h1>
+    <p class="lede">Each week your score is compared with every other team's. Beat six of nine and you deserved two thirds of a win. Luck is the wins you got above or below that.</p>
+    <div id="luckBody"></div></div>
+  <div class="view in pad" id="v-rivals" hidden><h1 tabindex="-1">Rivals</h1><div class="pick"><select id="r0" aria-label="First manager"></select><span>against</span><select id="r1" aria-label="Second manager"></select></div><div id="duel"></div><h2 id="allTitle"></h2><ol id="allRivals"></ol></div>
+  <div class="view in pad" id="v-records" hidden><h1 tabindex="-1">Record book</h1><p class="lede">Regular-season games only. Streaks carry over from one season to the next.</p><div id="recordBody"></div></div>
+</main>
+<footer class="in"><p id="updated"></p><p>Unofficial fan page. Not affiliated with ESPN.</p></footer>
+
+<dialog id="share" aria-labelledby="shareTitle"><h2 id="shareTitle">Share image</h2><img id="shareImg" alt="">
+  <div class="row"><button type="button" id="shareSend" hidden>Send it</button><a id="shareSave" class="btn" download="league.png">Save image</a><button type="button" id="shareClose">Close</button></div></dialog>
+
+<script src="config.js"></script>
+<script src="data/league.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
