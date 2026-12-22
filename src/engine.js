@@ -106,6 +106,11 @@ export function build(raw, config) {
     for (const t of rows) {
       t.last = s.regularDone && t.place === last; t.title = t.place === 1; t.runnerUp = t.place === 2; t.third = t.place === 3;
       t.regTitle = s.regularDone && t.seed === 1; t.scoringTitle = s.regularDone && t.scoreRank === 1;
+      if (!s.complete && t.playoffs) {
+        const defeated = br.find(x=>x.m===t.m&&x.r==="L");
+        if(defeated) t.result=defeated.round==="Semifinal"?"Eliminated · semifinal":"Eliminated · "+(defeated.round||"playoffs").toLowerCase();
+        else if (upcoming.some(g=>g.s===s.year&&g.type===WB&&(g.a===t.m||g.b===t.m))) t.result=br.some(x=>x.m===t.m&&x.round==="Semifinal"&&x.r==="W")?"Championship finalist":"Next playoff round";
+      }
       if (t.playoffs && t.place) t.result = t.title ? "Champion" : t.runnerUp ? "Runner-up" : t.third ? "Third place" : `Finished ${t.place}`;
       const mine = reg.filter(x => x.s === s.year && x.m === t.m); t.sosAp = mean(mine.map(x => teamOf.get(s.year + ":" + x.o)?.a?.apPct).filter(v => v != null));
     }
