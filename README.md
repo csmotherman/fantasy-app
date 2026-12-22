@@ -23,4 +23,4 @@ Every push to `main` redeploys the site. A deployed page is visible to anyone wi
 
 ## Change the rules
 
-Edit `config.js` for point values, playoff size, people listed under two names, and seasons ESPN doesn't have.
+All the maths is in `stats.js` and the pages are in `app.js`. Edit `config.js` for point values, playoff size, people listed under two names, and seasons ESPN doesn't have.
