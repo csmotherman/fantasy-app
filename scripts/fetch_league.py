@@ -19,6 +19,16 @@ POSITIONS = {1: "QB", 2: "RB", 3: "WR", 4: "TE", 5: "K", 16: "D/ST"}
 ROOT = pathlib.Path(__file__).resolve().parent.parent if "__file__" in globals() else pathlib.Path(".")
 
 
+# Team names with slurs are never saved. Crude jokes are left alone.
+SLURS = re.compile(r"n[i1!|]+[gq68]{2,}[e3a@uo]|f[a@4]gg|\bk[i1]ke|\bch[i1]nk|\bsp[i1]c\b|r[e3]t[a@4]rd|tr[a@4]nn", re.I)
+HIDDEN = "Team name hidden"
+
+
+def team_name(name):
+    name = " ".join(name.split())
+    return HIDDEN if SLURS.search(name.replace(" ", "")) or SLURS.search(name) else name
+
+
 def slug(name):
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
@@ -75,7 +85,7 @@ def parse(year, d, players=None):
         for i in ids:
             people[i] = person(i)
         r = t["record"]["overall"]
-        teams.append({"s": year, "m": main, "name": (t.get("name") or f"{t.get('location', '')} {t.get('nickname', '')}").strip(), "w": r["wins"], "l": r["losses"], "t": r["ties"],
+        teams.append({"s": year, "m": main, "name": team_name(t.get("name") or f"{t.get('location', '')} {t.get('nickname', '')}"), "w": r["wins"], "l": r["losses"], "t": r["ties"],
                       "pf": round(r["pointsFor"], 2), "pa": round(r["pointsAgainst"], 2), "seed": t.get("playoffSeed") or 99, "finish": t.get("rankFinal") or t.get("rankCalculatedFinal") or None, "co": [i for i in ids if i != main]})
 
     raw = [g for g in d.get("schedule", []) if g.get("home", {}).get("teamId") in owner and g.get("away", {}).get("teamId") in owner]

@@ -142,7 +142,7 @@ export function build(raw, config) {
   }
 
   const activeIds = new Set(L.managers.filter(m => m.active).map(m => m.id));
-  const managers = L.managers.map(m => ({ ...m, slug: slug(m.name), active: activeIds.has(m.id), years: years(m.id), teamNames: [...new Set(teams.filter(t => t.m === m.id).sort((a, b) => b.s - a.s).map(t => t.name))].concat(teams.length ? [] : m.team ? [m.team] : []) }));
+  const managers = L.managers.map(m => ({ ...m, slug: slug(m.name), active: activeIds.has(m.id), years: years(m.id), teamNames: [...new Map(teams.filter(t => t.m === m.id && t.name !== "Team name hidden").sort((a, b) => a.s - b.s).map(t => [t.name.toLowerCase(), t])).values()].sort((a, b) => b.s - a.s).map(t => t.name).concat(teams.length ? [] : m.team ? [m.team] : []) }));
   const manager = new Map(managers.map(m => [m.id, m])), bySlug = new Map(managers.map(m => [m.slug, m]));
   const careers = managers.map(m => career(m.id));
 

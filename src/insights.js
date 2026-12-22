@@ -28,10 +28,11 @@ export function recordWatch(E, R) {
 }
 export const recentRecords = (E, R) => !E.hasGames ? [] : R.filter(r => ["game", "season", "playoff", "final"].includes(r.cat) && !r.shame).flatMap(r => r.holders.filter(h => h.s === E.currentYear).map(h => ({ r, h, tied: r.holders.length > 1 })));
 
-export function recap(E, y) {
+export const recap = (E, y) => write(E, y).map(t => t.replace(/\.\.$/, ".").replace(/\.\. /g, ". "));
+function write(E, y) {
   const s = E.season.get(y), p = E.podium.get(y), rows = E.teams.filter(t => t.s === y), out = []; if (!rows.length) return p ? [`${nm(E, p[0])} won the ${y} championship${p[1] ? ` over ${nm(E, p[1])}` : ""}${p[2] ? `, with ${nm(E, p[2])} third` : ""}.`] : [];
   const top = rows.find(t => t.seed === 1), sc = rows.find(t => t.scoreRank === 1), fin = E.games.find(g => g.s === y && g.round === "Championship");
-  if (p) { const t = E.teamOf.get(y + ":" + p[0]), path = E.wb.filter(x => x.s === y && x.m === p[0]).map(x => `${nm(E, x.o)} ${f2(x.x)} to ${f2(x.y)}`); out.push(`${t.name} (${nm(E, p[0])}) won the title from the #${t.seed} seed after a ${rc(t)} regular season${path.length ? `, beating ${path.join(" and then ")}` : ""}.`); if (t.seed > 1 && t.scoreRank > 3) out.push(`It was an unusual champion: only ${t.scoreRank}th in regular-season scoring.`); }
+  if (p) { const t = E.teamOf.get(y + ":" + p[0]), path = E.wb.filter(x => x.s === y && x.m === p[0]).map(x => `${nm(E, x.o)} ${f2(x.x)} to ${f2(x.y)}`); out.push(`${t.name === "Team name hidden" ? nm(E, p[0]) : `${t.name} (${nm(E, p[0])})`} won the title from the #${t.seed} seed after going ${rc(t)} in the regular season${path.length ? `, beating ${path.join(" and then ")}` : ""}.`); if (t.seed > 1 && t.scoreRank > 3) out.push(`It was an unusual champion: only ${t.scoreRank}th in regular-season scoring.`); }
   else out.push(s.regularDone ? "The regular season is over and the playoffs are still being decided." : "This season is still in progress.");
   out.push(`${nm(E, top.m)} ${s.regularDone ? "finished" : "sits"} first in the standings at ${rc(top)}${sc === top ? " and also led the league in scoring" : `, while ${nm(E, sc.m)} led the league in scoring with ${f1(sc.ppg)} a game`}.`);
   const g = E.reg.filter(x => x.s === y); if (g.length) { const hi = E.maxBy(g, x => x.x), bl = E.maxBy(g, x => x.d), lk = E.maxBy(rows, t => t.a.luck), un = E.minBy(rows, t => t.a.luck);

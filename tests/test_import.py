@@ -41,6 +41,12 @@ class Import(unittest.TestCase):
         bad = {"managers": [], "games": [{**self.d["games"][0], "as": None}, {**self.d["games"][1], "a": "nobody"}, self.d["games"][2], self.d["games"][2]]}
         self.assertEqual(len(F.merge(once, bad)[1]["rejected"]), 3)
 
+    def test_slurs_are_never_saved(self):
+        for n in ("N1gger x", "a nigg a", "Nig8er", "f4ggs"):
+            self.assertEqual(F.team_name(n), F.HIDDEN)
+        for n in ("Nigua", "Snigglers"[:4] + "ow", "Spicy Tacos", "Chicken Kiev", "Get the  Kamara"):
+            self.assertEqual(F.team_name(n), " ".join(n.split()))
+
     def test_corrections_and_csv(self):
         d = F.correct(copy.deepcopy(self.d), [{"id": "2020-1-1", "as": 105, "reason": "stat fix"}])
         self.assertEqual(d["games"][0]["as"], 105); self.assertEqual(d["corrections"][0]["was"], {"as": 100})
