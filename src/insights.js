@@ -7,7 +7,7 @@ export function facts(E) {
   const out = [], cs = E.careers.filter(c => c.seasons), by = (f, l = cs) => E.maxBy(l, f), say = (t, href) => out.push({ t, href });
   const a = by(c => c.w ?? 0, cs.filter(c => !c.titles)); if (a?.w) say(`${a.name} has the most wins without a championship: ${a.w}.`, "records/d-wins");
   const u = by(c => c.titles, cs.filter(c => c.titles && c.pct < .5)); if (u) say(`${u.name} has ${pl(u.titles, "championship")} and a losing career record of ${rc(u)}.`, `managers/${E.manager.get(u.m).slug}`);
-  const p = by(c => c.pct ?? 0, cs.filter(c => c.n >= E.C.minimums.careerGames)); if (p) say(`${p.name} owns the best winning percentage in league history at ${(p.pct * 100).toFixed(1)}%.`, "records/win-pct");
+  const p = by(c => c.pct ?? 0, cs.filter(c => c.n >= E.C.minimums.careerGames)); if (p) say(`${p.name} owns the best winning percentage among current managers at ${(p.pct * 100).toFixed(1)}%.`, "records/win-pct");
   const q = cs.filter(c => c.playoffs === 0 && c.seasons > 2)[0]; if (q) say(`${q.name} has played ${pl(q.seasons, "season")} without a playoff appearance.`, "records/d-playoff");
   const l = Math.max(...cs.map(c => c.runnerUps)), ls = cs.filter(c => c.runnerUps === l); if (l > 1) say(`Nobody has lost more finals than ${ls.map(c => c.name).join(" and ")}, with ${l}${ls.length > 1 ? " each" : ""}.`, "records/runner-ups");
   for (const c of cs) c.titleYears.forEach((y, i) => { if (c.titleYears[i + 1] === y + 1) say(`${c.name} won back-to-back championships in ${y} and ${y + 1}.`, "records/y-titles"); });

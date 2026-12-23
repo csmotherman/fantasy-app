@@ -1,6 +1,7 @@
 // Loads the data, then handles routing, search, forms and sharing.
 import config from "../config.js";
 import { build } from "./engine.js";
+import { activeView, activeMoves } from "./active-view.js";
 import { buildRecords, CATS } from "./records.js";
 import { pages } from "./pages.js";
 import { buildMoves } from "./moves.js";
@@ -24,7 +25,7 @@ const json = async (url, o) => { const r = await fetch(url, o); if (!r.ok) throw
 
 /* ---------- Data: the saved history shows right away, then ESPN's latest replaces it ---------- */
 let movesRaw = null, movesAsked = false, movesFailed = false;
-function use(raw) { const N = build(raw, config); setEngine(N); N.loadMoves = loadMoves; N.movesFailed = movesFailed; if (movesRaw) N.moves = buildMoves(movesRaw, N); E = N; R = buildRecords(E); P = pages(E, R); search = null; }
+function use(raw) { const N = activeView(build(raw, config)); setEngine(N); N.loadMoves = loadMoves; N.movesFailed = movesFailed; if (movesRaw) N.moves = activeMoves(buildMoves(movesRaw, N.history), N); E = N; R = buildRecords(E); P = pages(E, R); search = null; }
 const same = (a, b, keys) => keys.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]));
 /** Redraws the page with new data, but never under someone who's typing or has a window open. */
 function swap(f) { const busy = document.querySelector("dialog[open]") || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName); if (busy) { const before = waiting; waiting = () => { before?.(); f(); }; return; } const y = scrollY; f(); route(false); scrollTo(0, y); }
@@ -43,13 +44,13 @@ async function refresh() {
 // Trades and lineups are a second, larger file, so they load only when a page needs them.
 async function loadMoves() {
   if (movesAsked) return; movesAsked = true;
-  try { movesRaw = await json("data/moves.json", { cache: "no-cache" }); E.moves = buildMoves(movesRaw, E); } catch (e) { E.movesFailed = movesFailed = true; console.error(e); }
+  try { movesRaw = await json("data/moves.json", { cache: "no-cache" }); E.moves = activeMoves(buildMoves(movesRaw, E.history), E); } catch (e) { E.movesFailed = movesFailed = true; console.error(e); }
   route(false); refreshMoves();
 }
 async function refreshMoves() {
   try {
     const raw = await json("api/live?part=moves"), years = Object.keys(raw.seasons || {}); if (!movesRaw || raw.schema !== movesRaw.schema || !years.length || same(raw.seasons, movesRaw.seasons, years)) return;
-    const next = { ...movesRaw, refreshed: raw.live.slice(0, 10), players: { ...movesRaw.players, ...raw.players }, seasons: { ...movesRaw.seasons, ...raw.seasons } }, built = buildMoves(next, E);
+    const next = { ...movesRaw, refreshed: raw.live.slice(0, 10), players: { ...movesRaw.players, ...raw.players }, seasons: { ...movesRaw.seasons, ...raw.seasons } }, built = activeMoves(buildMoves(next, E.history), E);
     swap(() => { movesRaw = next; E.moves = built; });
   } catch (e) { console.warn("Showing saved trades and lineups.", e); }
 }

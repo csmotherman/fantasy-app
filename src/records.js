@@ -8,7 +8,7 @@ const n0 = v => Math.round(v).toLocaleString("en-US"), d1 = v => v.toFixed(1).re
 export function buildRecords(E) {
   const { C } = E, out = [], MIN = C.minimums;
   const def = (id, cat, title, desc, dir, fmt, rows, o = {}) => {
-    const ok = rows.filter(r => r.v !== null && r.v !== undefined && !Number.isNaN(r.v)), sorted = ok.sort((a, b) => dir * (b.v - a.v)); let rank = 0;
+    const ok = rows.filter(r => (!E.activeOnly || (E.active(r.m) && (!r.m2 || E.active(r.m2)))) && r.v !== null && r.v !== undefined && !Number.isNaN(r.v)), sorted = ok.sort((a, b) => dir * (b.v - a.v)); let rank = 0;
     sorted.forEach((r, i) => { if (!i || Math.abs(r.v - sorted[i - 1].v) > 1e-9) rank = i + 1; r.rank = rank; r.txt = r.txt || fmt(r.v); });
     out.push({ id, cat, title, desc, rows: sorted, holders: sorted.filter(r => r.rank === 1), need: NEED[o.need || "games"], min: o.min, shame: o.shame, available: sorted.length > 0 });
   };
