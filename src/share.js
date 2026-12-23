@@ -47,7 +47,8 @@ export const visualShareTarget = button => targets.get(button);
 const contextOf = target => {
   const main=target.closest("main"), page=textOf(main?.querySelector("h1")), title=headingOf(target);
   const params=[...(main?.querySelectorAll("form.filters select,form[data-cmp] select")||[])].map(s=>s.selectedOptions[0]?.textContent.trim()).filter(v=>v&&v!=="—");
-  return [page!==title?page:"",...params.slice(0,5)].filter(Boolean).join(" · ");
+  const scenario=textOf(main?.querySelector(".goat-scenario-summary"));
+  return [page!==title?page:"",scenario,...params.slice(0,5)].filter(Boolean).join(" · ");
 };
 const cellModel = (cell, heat) => ({
   text:textOf(cell),span:Math.max(1,cell.colSpan||1),

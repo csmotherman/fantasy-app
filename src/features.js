@@ -1,6 +1,6 @@
 // Signature destinations: computed from the same reconciled league data as the archive.
-import { REG, WB, sum } from "./engine.js";
-import { F, esc, name, mgr, yr, gm, when, panel, kv, title, opt, table, art, bars } from "./ui.js";
+import { REG, WB, THIRD, sum } from "./engine.js";
+import { F, esc, name, mgr, yr, gm, when, panel, kv, title, opt, table, art, bars, avatar } from "./ui.js";
 import { recordWatch, recentRecords } from "./insights.js";
 
 export const FEATURES = [
@@ -55,6 +55,55 @@ export function goatRanking(E, weights=GOAT_PRESETS.balanced) {
     ];
     return {...c,parts,score:sum(parts.map((v,i)=>v*weights[i]))/denom};
   }).sort(byScore);
+}
+// Only expose the real, known title and bronze fixtures after both semifinal
+// results are final. Never treat a scheduled earlier bracket round as a final.
+export function playoffScenarioGames(E) {
+  const year=E.currentYear, season=E.season.get(year);
+  if (!season?.regularDone || season.complete || E.podium.has(year)) return null;
+  const semis=E.games.filter(g=>g.s===year&&g.type===WB&&g.round==="Semifinal"&&["a","b"].includes(g.win));
+  if (semis.length!==2) return null;
+  const winners=semis.map(g=>g[g.win]), losers=semis.map(g=>g[g.win==="a"?"b":"a"]);
+  if (new Set([...winners,...losers]).size!==4) return null;
+  const after=Math.max(...semis.map(g=>g.p));
+  const pair=(g,ids)=>g.s===year&&g.p>after&&g.a!==g.b&&ids.includes(g.a)&&ids.includes(g.b);
+  const fixtures=[...E.games,...E.upcoming];
+  const championship=fixtures.find(g=>g.type===WB&&pair(g,winners));
+  const third=fixtures.find(g=>g.type===THIRD&&pair(g,losers));
+  return championship&&third&&(championship.done===false||third.done===false)?{year,championship,third}:null;
+}
+const rankRows = rows => rows.map(r=>({...r,rank:rows.findIndex(x=>Math.abs(x.score-r.score)<1e-9)+1}));
+const pickedWinner = (game,id) => game?.done===false && [game.a,game.b].includes(id) ? id : null;
+const officialWinner = game => game?.done!==false && ["a","b"].includes(game?.win) ? game[game.win] : null;
+// Project only the known placement awards used by GOAT and legacy. No fake
+// fantasy scores, games, regular-season results or permanent history edits.
+export function projectPlayoffGoat(E,weights=GOAT_PRESETS.balanced,picks={}) {
+  const fixtures=playoffScenarioGames(E), baseline=rankRows(goatRanking(E,weights)), before=new Map(baseline.map(r=>[r.m,r]));
+  const champion=fixtures&&pickedWinner(fixtures.championship,picks.champion), third=fixtures&&pickedWinner(fixtures.third,picks.third);
+  const projected=!!(champion||third);
+  const winningTitle=projected?(champion||officialWinner(fixtures.championship)):null;
+  const winningThird=projected?(third||officialWinner(fixtures.third)):null;
+  const runnerUp=winningTitle&&(winningTitle===fixtures.championship.a?fixtures.championship.b:fixtures.championship.a);
+  const year=fixtures?.year;
+  const addYear=(list,yes)=>yes&&!list.includes(year)?[...list,year].sort((a,b)=>a-b):list;
+  const apply=(c,only=null)=>{
+    if (!projected||(only&&!only.has(year))) return c;
+    const titleYears=addYear(c.titleYears,c.m===winningTitle), ruYears=addYear(c.ruYears,c.m===runnerUp), thirdYears=addYear(c.thirdYears,c.m===winningThird);
+    const titles=titleYears.length,runnerUps=ruYears.length,thirds=thirdYears.length,finals=titles+runnerUps;
+    return {...c,titleYears,ruYears,thirdYears,titles,runnerUps,thirds,finals,podiums:finals+thirds};
+  };
+  // As soon as a champion is selected, the current season becomes an eligible
+  // hypothetical completed season for peak-window math. Third is not part of
+  // the GOAT formula, so picking bronze alone never finalizes an unknown title.
+  const complete=winningTitle&&!E.completed.some(s=>s.year===year)?[...E.completed,{...E.season.get(year),complete:true}]:E.completed;
+  const model={...E,completed:complete,careers:E.careers.map(c=>apply(c)),career:(m,only=null)=>apply(E.career(m,only),only)};
+  const rows=projected?rankRows(goatRanking(model,weights)):baseline;
+  return {fixtures,champion,third,winningTitle,winningThird,runnerUp,projected,baseline,rows:rows.map(r=>{
+    const old=before.get(r.m),actual=E.career(r.m);
+    return {...r,beforeRank:old?.rank??null,beforeScore:old?.score??null,
+      rankDelta:old?old.rank-r.rank:null,scoreDelta:old?r.score-old.score:null,
+      legacyDelta:E.legacy(r,"v1").total-E.legacy(actual,"v1").total};
+  })};
 }
 export function unluckiness(E, year) {
   const list = E.reg.filter(x=>!year || x.s===year);
@@ -121,15 +170,42 @@ export function featurePages(E,R){
  P.goat=(_,__,q)=>{
     const preset=q.get("preset")==="custom"?"custom":GOAT_PRESETS[q.get("preset")]?q.get("preset"):"balanced";
     const labels=["Championships","Peak","Efficiency","Scoring","Longevity"];
-    const custom=labels.map((_,i)=>q.has("w"+i)&&Number.isFinite(+q.get("w"+i))?Math.min(100,Math.max(0,+q.get("w"+i))):GOAT_PRESETS.balanced[i]), rawWeights=preset==="custom"&&sum(custom)>0?custom:GOAT_PRESETS[preset]||GOAT_PRESETS.balanced, weights=rawWeights.map(v=>v/sum(rawWeights)*100), ranked=goatRanking(E,weights), rows=ranked.map((r,i)=>({...r,rank:ranked.findIndex(x=>Math.abs(x.score-r.score)<1e-9)+1})), leader=rows[0];
+    const custom=labels.map((_,i)=>q.has("w"+i)&&Number.isFinite(+q.get("w"+i))?Math.min(100,Math.max(0,+q.get("w"+i))):GOAT_PRESETS.balanced[i]), rawWeights=preset==="custom"&&sum(custom)>0?custom:GOAT_PRESETS[preset]||GOAT_PRESETS.balanced, weights=rawWeights.map(v=>v/sum(rawWeights)*100);
+    const validYear=q.get("scenarioYear")===String(E.currentYear);
+    const projection=projectPlayoffGoat(E,weights,validYear?{champion:q.get("champion"),third:q.get("third")}:{}), {fixtures,champion,third,winningTitle,winningThird,runnerUp,projected,baseline,rows}=projection, leader=rows[0];
     const excluded=E.careers.filter(c=>c.seasons&&!rows.some(r=>r.m===c.m));
-    const cols=[{k:"rank",l:"#",asc:1},mcol,{...dec("score","GOAT score"),h:r=>`<strong class="goat-score">${F.d1(r.score)}</strong>`},{k:"titles",l:"Titles"},{k:"finals",l:"Finals"},rate("pct","Win %"),rate("apPct","All-play %"),dec("idx","Scoring index"),{k:"seasons",l:"Seasons"},{k:"peak",l:"Best 3-year peak",v:r=>r.peak?.score,h:r=>`<a href="#dynasty?m=${E.manager.get(r.m).slug}">${r.peak.start}–${r.peak.end}</a>`},...labels.map((l,i)=>({k:"p"+i,l:l+" /100",off:true,v:r=>r.parts?.[i],h:r=>F.d1(r.parts[i])}))];
+    const scenarioParams=(c,t)=>{
+      const p=new URLSearchParams(); if(preset!=="balanced")p.set("preset",preset);
+      if(preset==="custom")custom.forEach((v,i)=>p.set("w"+i,String(v)));
+      if(c||t){p.set("scenarioYear",String(fixtures.year));if(c)p.set("champion",c);if(t)p.set("third",t);}
+      return "#goat"+(p.size?"?"+p.toString():"");
+    };
+    const picker=(g,key,label,selected)=>{
+      const actual=officialWinner(g);
+      return `<fieldset class="goat-match"><legend>${label}</legend><div class="goat-match-options">${[g.a,g.b].map(m=>{
+        const on=selected===m||actual===m, team=E.teamOf.get(fixtures.year+":"+m), state=actual?(actual===m?"Winner":"Lost"):"Choose winner";
+        let detail=key==="third"?`If won: ${E.career(m).podiums+1} podiums · ${F.s1(E.C.points.third)} legacy pts`:"";
+        if(key==="champion"&&!actual){
+          const test=projectPlayoffGoat(E,weights,{champion:m,third}).rows.find(r=>r.m===m);
+          detail=test?`If won: ${test.beforeRank==null?"New":("#"+test.beforeRank)} → #${test.rank} · ${test.beforeScore==null?"—":F.d1(test.beforeScore)} → ${F.d1(test.score)}`:"If won: first-place trophy";
+        }
+        const contents=`${avatar(m,30)}<span><strong>${name(m)}</strong><small>${state=== "Choose winner" ? "Seed #"+team?.seed+" · "+detail : state}</small></span><span class="goat-choice-mark" aria-hidden="true">${on?"✓":"○"}</span>`;
+        return actual?`<div class="goat-choice${on?" selected":""}">${contents}</div>`:`<a class="goat-choice${on?" selected":""}" href="${esc(scenarioParams(key==="champion"?(selected===m?null:m):champion,key==="third"?(selected===m?null:m):third))}" aria-label="${esc(label+": "+name(m)+" wins"+(on?" (selected, tap to clear)":""))}"${on?' aria-current="true"':""}>${contents}</a>`;
+      }).join("")}</div></fieldset>`;
+    };
+    const summary=projected?`Hypothetical ${fixtures.year} · Champion: ${winningTitle?name(winningTitle):"undecided"} · Third place: ${winningThird?name(winningThird):"undecided"}`:"";
+    const simulator=fixtures?panel(`${fixtures.year} playoff scenario simulator`,`<div class="goat-scenario-games">${picker(fixtures.championship,"champion","Championship game",champion)}${picker(fixtures.third,"third","Third-place game",third)}</div><div class="goat-scenario-footer">${projected?`<p class="goat-scenario-summary" aria-live="polite">${summary}</p><a class="btn quiet" href="${esc(scenarioParams(null,null))}">Reset results</a>`:`<p class="note">Tap a manager to assume they win. Choose one or both games.</p>`}</div><p class="note goat-scenario-explain">A championship changes titles, finals and eligible peak windows. Third place changes podiums and original legacy points, but does not affect the GOAT formula. No scores are invented or saved.</p>`,{cls:"goat-simulator"}):"";
+    const delta=(v,decimal=false)=>v==null?"New":Math.abs(v)<1e-9?"—":`<span class="${v>0?"scenario-up":"scenario-down"}">${decimal?F.s1(v):(v>0?"+":"")+F.i(v)}</span>`;
+    const extra=projected?[{k:"rankDelta",l:"Rank change",h:r=>delta(r.rankDelta)},{k:"scoreDelta",l:"Score change",h:r=>delta(r.scoreDelta,true)},{k:"beforeRank",l:"Current rank",off:true},{...dec("beforeScore","Current score"),off:true}]:[];
+    const cols=[{k:"rank",l:"#",asc:1},mcol,{...dec("score","GOAT score"),h:r=>`<strong class="goat-score">${F.d1(r.score)}</strong>`},...extra,{k:"titles",l:"Titles"},{k:"finals",l:"Finals"},...(projected?[{k:"thirds",l:"Third places"},{k:"podiums",l:"Podiums"},{k:"legacyDelta",l:"Legacy pts change",h:r=>delta(r.legacyDelta,true)}]:[]),rate("pct","Win %"),rate("apPct","All-play %"),dec("idx","Scoring index"),{k:"seasons",l:"Seasons"},{k:"peak",l:"Best 3-year peak",v:r=>r.peak?.score,h:r=>projected&&r.peak.end===E.currentYear?`${r.peak.start}–${r.peak.end} (proj.)`:`<a href="#dynasty?m=${E.manager.get(r.m).slug}">${r.peak.start}–${r.peak.end}</a>`},...labels.map((l,i)=>({k:"p"+i,l:l+" /100",off:true,v:r=>r.parts?.[i],h:r=>F.d1(r.parts[i])}))];
+    const hidden=projected?`<input type="hidden" name="scenarioYear" value="${fixtures.year}">${champion?`<input type="hidden" name="champion" value="${esc(champion)}">`:""}${third?`<input type="hidden" name="third" value="${esc(third)}">`:""}`:"";
     return back()+title("GOAT Debate","A transparent, adjustable case for the greatest manager in league history.")+
-      `<form class="filters" data-q="goat">${select("preset","Ranking philosophy",[["balanced","Balanced"],["rings","Championship-first"],["performance","Performance-first"],["longevity","Longevity-first"],["custom","Custom weights"]],preset)}${preset==="custom"?`<div class="custom-weights">${labels.map((l,i)=>`<label>${l}<input type="number" min="0" max="100" step="1" name="w${i}" value="${custom[i]}"></label>`).join("")}</div><small>Weights are automatically normalized to 100%. All-zero weights restore balanced.</small>`:""}</form>`+
-      `<section class="panel goat-hero">${leader?`<div class="goat-leader">${art("title",64)}<div><p>Current #1 · ${esc(preset)}</p><h2>${mgr(leader.m,true)}</h2><strong class="big">${F.d1(leader.score)} / 100</strong></div></div>${kv([["Championships",leader.titles],["Career record",F.rec(leader)],["Scoring index",F.d1(leader.idx)],["Peak",leader.peak.start+"–"+leader.peak.end]])}`:empty("No eligible managers yet.")}</section>`+
-      panel("All-time GOAT rankings",`<p class="goat-scroll-hint">Swipe to see more stats. Manager names stay visible.</p>`+table("goat",cols,rows,{sort:"score",size:15}),{cls:"goat-rankings",note:"Minimum 26 regular-season games and a complete consecutive three-season peak. Current-season regular-season results count toward career metrics; peak uses completed seasons only."})+
+      `<form class="filters" data-q="goat">${hidden}${select("preset","Ranking philosophy",[["balanced","Balanced"],["rings","Championship-first"],["performance","Performance-first"],["longevity","Longevity-first"],["custom","Custom weights"]],preset)}${preset==="custom"?`<div class="custom-weights">${labels.map((l,i)=>`<label>${l}<input type="number" min="0" max="100" step="1" name="w${i}" value="${custom[i]}"></label>`).join("")}</div><small>Weights are automatically normalized to 100%. All-zero weights restore balanced.</small>`:""}</form>`+
+      simulator+
+      `<section class="panel goat-hero">${leader?`<div class="goat-leader">${art("title",64)}<div><p>${winningTitle?"Projected":"Current"} #1 · ${esc(preset)}</p><h2>${mgr(leader.m,true)}</h2><strong class="big">${F.d1(leader.score)} / 100</strong>${projected?`<small class="goat-baseline">Current #1: ${name(baseline[0].m)} · ${F.d1(baseline[0].score)}</small>`:""}</div></div>${kv([["Championships",leader.titles],["Career record",F.rec(leader)],["Scoring index",F.d1(leader.idx)],["Peak",leader.peak.start+"–"+leader.peak.end]])}`:empty("No eligible managers yet.")}</section>`+
+      panel(projected?"Scenario GOAT rankings":"All-time GOAT rankings",`<p class="goat-scroll-hint">Swipe to see more stats. Manager names stay visible.</p>`+table(projected?"goat-scenario":"goat",cols,rows,{sort:"score",size:30}),{cls:"goat-rankings",note:projected?`${winningTitle?"Projected results — changes versus official rankings under the same weights.":"Championship undecided: GOAT scores stay current. The third-place pick changes podiums and legacy points."} Rank change: positive = moves up. No official records are changed.`:"Minimum 26 regular-season games and a complete consecutive three-season peak. Current-season regular-season results count toward career metrics; peak uses completed seasons only."})+
       panel("How the debate is weighted",bars(labels.map((label,i)=>({label,v:weights[i],t:Number(weights[i].toFixed(1))+"%",hot:true})),{max:100}),{cls:"goat-weights",note:"Category scores are tied percentiles among eligible managers. Presets or custom weights change the ranking, not the underlying data."})+
-      panel("The cases for the contenders",`<div class="feature-grid">${rows.slice(0,3).map((r,i)=>`<section class="feature-card"><strong>#${i+1} ${mgr(r.m)}</strong><span>${r.titles} championships · ${r.finals} finals · ${F.p(r.apPct)} all-play</span><span>Best category: ${labels[r.parts.indexOf(Math.max(...r.parts))]}. Weakest: ${labels[r.parts.indexOf(Math.min(...r.parts))]}.</span><a href="#managers/${E.manager.get(r.m).slug}/trophies">Personal Hall of Fame</a></section>`).join("")}</div>`)+
+      panel("The cases for the contenders",`<div class="feature-grid">${rows.slice(0,3).map(r=>`<section class="feature-card"><strong>#${r.rank} ${mgr(r.m)}</strong><span>${r.titles} championships · ${r.finals} finals · ${F.p(r.apPct)} all-play</span><span>Best category: ${labels[r.parts.indexOf(Math.max(...r.parts))]}. Weakest: ${labels[r.parts.indexOf(Math.min(...r.parts))]}.</span><a href="#managers/${E.manager.get(r.m).slug}/trophies">Official Personal Hall of Fame</a></section>`).join("")}</div>`)+
       panel("Method & eligibility",`<p>Championships: 65% titles, 20% finals, 10% regular-season titles, 5% scoring titles. Efficiency: 65% win percentage and 35% playoff rate. Scoring: 55% era-adjusted index and 45% all-play rate. Longevity: 55% seasons and 45% games. Peak: best three-season dynasty score.</p><p>These are percentile scores, not probabilities or objective truths. A 100 means best in the eligible sample; shared values receive their average rank. Ties are displayed to one decimal. The historical legacy ranking remains separate.</p><p><strong>Not yet eligible:</strong> ${excluded.map(c=>mgr(c.m)).join(", ")||"None"}.</p>`+link("dynasty","Inspect peak windows")+link("analytics/rankings","Original legacy rankings")+link("compare","Compare head to head"));
  };
  P.dynasty=(_,__,q)=>{

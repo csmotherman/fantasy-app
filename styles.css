@@ -258,3 +258,30 @@ button.visual-share-icon:hover,button.visual-share-icon:focus-visible{color:var(
   .scroll>table:not(.vs)>tbody>tr>th:first-child .mg .av{display:none}
   .scroll>table:not(.vs) th,.scroll>table:not(.vs) td{padding-inline:6px}
 }
+
+/* Hypothetical playoff outcomes: clickable, two clear choices per matchup. */
+.goat-simulator{border:1px solid var(--line)}
+.goat-scenario-games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.goat-match{margin:0;padding:0;border:none;min-width:0}
+.goat-match legend{font-size:15px;font-weight:700;color:var(--soft);margin-bottom:8px;padding:0}
+.goat-match-options{display:grid;gap:7px}
+.goat-choice{display:flex;align-items:center;gap:9px;min-height:64px;padding:9px 12px;border-radius:8px;text-decoration:none;background:var(--s2);border:1px solid var(--line);color:var(--ink)}
+.goat-choice:hover{background:var(--s3);border-color:var(--green)}
+.goat-choice.selected{border-color:var(--gold);background:var(--deep)}
+.goat-choice>span:nth-child(2){flex:1;min-width:0}
+.goat-choice strong,.goat-choice small{display:block;line-height:1.35}
+.goat-choice small{font-size:12px}
+.goat-choice-mark{font-size:18px;color:var(--soft);flex:none}
+.goat-choice.selected .goat-choice-mark{color:var(--gold)}
+.goat-scenario-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.goat-scenario-summary{font-weight:600;color:var(--gold);font-size:14px}
+.goat-simulator .goat-scenario-explain{margin:10px 0 0;font-size:13px}
+.goat-baseline{display:block;margin-top:5px}
+.scenario-up{color:#8adead;font-weight:700}
+.scenario-down{color:#ffad99;font-weight:700}
+.home-upcoming .home-goat-link{font-size:13px;width:max-content;color:var(--gold);font-weight:600}
+.goat-upcoming-game{display:grid;gap:4px;background:var(--s2);padding:12px;border:1px solid var(--line);border-radius:8px;text-decoration:none}
+.goat-upcoming-game strong{font-weight:700}
+.goat-upcoming-game>span{color:var(--gold);font-size:13px}
+.goat-upcoming-game:hover{border-color:var(--gold)}
+@media(max-width:680px){.goat-scenario-games{grid-template-columns:1fr}.goat-choice{min-height:56px}.goat-scenario-summary{font-size:13px}}
