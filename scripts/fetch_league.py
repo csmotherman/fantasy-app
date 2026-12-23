@@ -85,7 +85,7 @@ def parse(year, d, players=None):
         for i in ids:
             people[i] = person(i)
         r = t["record"]["overall"]
-        teams.append({"s": year, "m": main, "name": team_name(t.get("name") or f"{t.get('location', '')} {t.get('nickname', '')}"), "w": r["wins"], "l": r["losses"], "t": r["ties"],
+        teams.append({"s": year, "tid": t["id"], "m": main, "name": team_name(t.get("name") or f"{t.get('location', '')} {t.get('nickname', '')}"), "w": r["wins"], "l": r["losses"], "t": r["ties"],
                       "pf": round(r["pointsFor"], 2), "pa": round(r["pointsAgainst"], 2), "seed": t.get("playoffSeed") or 99, "finish": t.get("rankFinal") or t.get("rankCalculatedFinal") or None, "co": [i for i in ids if i != main]})
 
     raw = [g for g in d.get("schedule", []) if g.get("home", {}).get("teamId") in owner and g.get("away", {}).get("teamId") in owner]
