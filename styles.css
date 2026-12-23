@@ -98,11 +98,6 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--s1);colo
 .watch-list li>a:last-child {font-size:.88rem}
 .goat-hero {display:grid;grid-template-columns:1fr 1.5fr;gap:20px;align-items:center}
 .goat-leader h2 {font-size:1.6rem;margin:5px 0}
-.weight-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:12px}
-.weight-grid>div {display:grid;gap:5px;font-size:.85rem}
-.weight-grid strong {font-size:1.3rem}
-.weight-track {height:5px;border-radius:5px;background:rgba(127,127,127,.22);overflow:hidden}
-.weight-track i {display:block;height:100%;background:#c3af77}
 .crumb {font-size:.83rem;color:var(--dim,#a0aaa4);margin:0 0 10px}
 .profile-subtabs .tabs {border-bottom:0;margin-top:-8px}
 .finder-more {grid-column:1/-1;border-top:1px solid var(--line,#303a34);padding-top:12px}
@@ -155,6 +150,14 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--s1);colo
     overscroll-behavior-inline:contain;
     -webkit-overflow-scrolling:touch;
   }
+  /* Size the table to its contents, not the viewport. In particular,
+     don't let automatic table layout squeeze the frozen column to its
+     smallest possible letter just because the other columns are nowrap. */
+  .scroll>table:not(.vs) {
+    width:max-content;
+    min-width:100%;
+    table-layout:auto;
+  }
   .scroll>table:not(.vs)>thead>tr>th:first-child,
   .scroll>table:not(.vs)>tbody>tr>th:first-child {
     position:sticky;
@@ -163,20 +166,32 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--s1);colo
     box-shadow:inset -1px 0 var(--line),5px 0 8px -6px #000c;
     text-align:left;
     white-space:normal;
-    max-width:min(42vw,180px);
-    overflow-wrap:anywhere;
+    width:clamp(112px,32vw,148px);
+    min-width:clamp(112px,32vw,148px);
+    max-width:min(44vw,180px);
+    overflow-wrap:normal;
+    word-break:normal;
   }
   .scroll>table:not(.vs)>thead>tr>th:first-child {z-index:3}
   .scroll>table:not(.vs)>tbody>tr>th:first-child {z-index:2}
   .scroll>table:not(.vs)>tbody>tr:hover>th:first-child {background:var(--s2)}
   .scroll>table:not(.vs)>tbody>tr>th:first-child .mg {
-    max-width:min(39vw,156px);
-    white-space:normal;
-    overflow-wrap:anywhere;
+    width:max-content;
+    max-width:none;
+    gap:6px;
+    white-space:nowrap;
+    overflow-wrap:normal;
+    word-break:normal;
   }
   .scroll>table:not(.vs)>tbody>tr>th:first-child .mg span:last-child {
-    min-width:0;
-    overflow-wrap:anywhere;
+    flex:none;
+    min-width:max-content;
+    white-space:nowrap;
+    overflow-wrap:normal;
+    word-break:normal;
+  }
+  .scroll>table:not(.vs)>tbody>tr>th:first-child .mg .av {
+    width:22px;height:22px;font-size:10px;
   }
   .scroll>table:not(.vs)>thead>tr>th:first-child button {
     white-space:normal;
@@ -202,3 +217,44 @@ button.visual-share-icon:hover,button.visual-share-icon:focus-visible{color:var(
 #shImg{display:block;width:100%;max-height:64vh;object-fit:contain;border-radius:6px;background:#0d1310}
 .share-actions{justify-content:flex-start}
 @media(max-width:759px){button.visual-share-icon{min-height:40px;width:40px}.share-actions>*{flex:1 1 auto;justify-content:center}}
+
+/* GOAT rankings: the first screen should answer who is ranked where, not
+   squeeze the whole historical comparison onto a phone. */
+.goat-scroll-hint{display:none}
+.goat-score{font-weight:700;color:var(--gold)}
+.goat-weights .bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.goat-weights .bars>li{grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:0}
+.goat-weights .bars>li>span:first-child{grid-column:1/-1;font-size:14px}
+.goat-weights .bars>li>.tr{height:6px}
+.goat-weights .bars>li>b{font-size:18px}
+@media(max-width:759px){
+  .goat-hero .kv{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+  .goat-hero .kv dd{font-size:21px;overflow-wrap:normal}
+  .goat-scroll-hint{display:block;color:var(--soft);font-size:12px;line-height:1.4;margin:0 0 10px}
+  .goat-rankings .tt{gap:6px;align-items:center}
+  .goat-rankings .tt>button:not(.visual-share-icon),.goat-rankings .cols summary{font-size:13px;padding-inline:10px;min-height:44px}
+  .goat-rankings .tt>.visual-share-icon{width:44px;min-height:44px}
+  .goat-rankings .cols div{grid-template-columns:1fr;max-width:calc(100vw - 64px);max-height:50vh;overflow:auto}
+  .goat-rankings .scroll th,.goat-rankings .scroll td{font-size:14px;padding:10px 8px}
+  .goat-rankings .scroll thead th{font-size:12px;padding:0 4px}
+  .goat-rankings .scroll thead button{font-size:12px;padding:4px;gap:4px;white-space:nowrap}
+  .goat-rankings .scroll [aria-sort] button::after{border-left-width:4px;border-right-width:4px}
+  .goat-rankings .goat-score{font-size:16px}
+  .goat-weights .bars{grid-template-columns:1fr;gap:9px}
+  .goat-weights .bars>li{grid-template-columns:108px minmax(0,1fr) 48px;gap:8px}
+  .goat-weights .bars>li>span:first-child{grid-column:auto;font-size:13px;line-height:1.3}
+  .goat-weights .bars>li>.tr{height:9px}
+  .goat-weights .bars>li>b{font-size:15px}
+}
+/* Phone density: keep text readable and use the saved space for data. */
+@media(max-width:759px){
+  header{background:var(--bg)}
+  .scroll>table:not(.vs) th,.scroll>table:not(.vs) td{font-size:14px;padding:9px 8px}
+  .scroll>table:not(.vs) thead th{padding:0 4px;font-size:13px}
+  .scroll>table:not(.vs) thead button{font-size:13px;padding:4px;gap:4px}
+  .scroll>table:not(.vs)>tbody>tr>th:first-child .mg .av{width:20px;height:20px}
+}
+@media(max-width:350px){
+  .scroll>table:not(.vs)>tbody>tr>th:first-child .mg .av{display:none}
+  .scroll>table:not(.vs) th,.scroll>table:not(.vs) td{padding-inline:6px}
+}

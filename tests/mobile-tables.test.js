@@ -50,3 +50,14 @@ test("mobile styles explicitly keep the pinned cells opaque and above moving dat
   assert.match(mobileCSS,/thead>tr>th:first-child \{z-index:3\}/);
   assert.match(mobileCSS,/tbody>tr>th:first-child \{z-index:2\}/);
 });
+test("mobile tables cannot collapse the frozen identity into letter-by-letter rows",()=>{
+ const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+ const mobileCSS=css.slice(css.lastIndexOf("@media (max-width:1079px)"),css.indexOf("/* Compact share affordance"));
+ assert.match(mobileCSS,/\.scroll>table:not\(\.vs\)\s*\{\s*width:max-content;\s*min-width:100%;/);
+ assert.match(mobileCSS,/min-width:clamp\(112px,32vw,148px\)/);
+ assert.doesNotMatch(mobileCSS,/overflow-wrap:anywhere/);
+ const nameRules=mobileCSS.match(/\.mg span:last-child\s*\{([^}]+)\}/)?.[1];
+ assert.match(nameRules,/flex:none/);
+ assert.match(nameRules,/min-width:max-content/);
+ assert.match(nameRules,/white-space:nowrap/);
+});

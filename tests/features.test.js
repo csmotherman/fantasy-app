@@ -38,3 +38,16 @@ test("signature pages, archive navigation and filtered views render without erro
  const routes=["home","explore","personal","goat","goat?preset=rings","goat?preset=custom&w0=100&w1=0&w2=0&w3=0&w4=0","goat?preset=custom&w0=0&w1=0&w2=0&w3=0&w4=0","dynasty?n=5","dynasty?n=5&m=unknown","dynasty?m="+m,"unlucky","unlucky?y=2026","watch","triple","whatif","whatif?mode=random","whatif?mode=swap","records","records/all","records/streak","hall","hall/history","hall/leaderboard","rivalries","rivalries?type=final","rivalries/"+m+"/"+other+"?type=final","finder","finder?view=seasons&xmin=110","finder?view=games&r=L&context=top3","finder?view=seasons&honor=title","finder?view=games&oppmin=130&rankmax=3","analytics/luck","analytics/rankings","managers/"+m,"managers/"+m+"/trophies","managers/"+m+"/records","managers/"+m+"/stats"];
  for(const route of routes){clearTables();const [path,query=""]=route.split("?"),[page,a,b]=path.split("/");let html;try{html=P[page](a,b,new URLSearchParams(query));}catch(e){throw new Error(route+": "+e.stack);}assert.ok(html?.includes("h1"),route);assert.ok(!html.includes(">NaN<"),route);}
 });
+test("GOAT leaderboard is prioritized and weighting chart uses exportable full-scale bars",()=>{
+ const P=pages(E,R), html=P.goat(null,null,new URLSearchParams());
+ assert.match(html,/class="panel goat-rankings"/);
+ assert.ok(html.includes('<strong class="goat-score">'+goatRanking(E)[0].score.toFixed(1)+'</strong>'));
+ assert.ok(html.indexOf("All-time GOAT rankings")<html.indexOf("How the debate is weighted"));
+ assert.match(html,/class="panel goat-weights"/);
+ const weights=html.slice(html.indexOf('class="panel goat-weights"'),html.indexOf('The cases for the contenders'));
+ assert.match(weights,/<ol class="bars">/);
+ assert.deepEqual([...weights.matchAll(/style="width:([\d.]+)%"/g)].map(x=>Number(x[1])),GOAT_PRESETS.balanced);
+ const custom=P.goat(null,null,new URLSearchParams("preset=custom&w0=100&w1=0&w2=0&w3=0&w4=0"));
+ assert.match(custom,/class="hot" style="width:100%"/);
+ assert.match(custom,/class="hot" style="width:0%"/);
+});
