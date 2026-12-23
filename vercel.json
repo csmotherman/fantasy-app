@@ -3,5 +3,11 @@
   "framework": null,
   "buildCommand": null,
   "installCommand": null,
-  "outputDirectory": "."
+  "outputDirectory": ".",
+  "functions": {
+    "api/live.py": {
+      "maxDuration": 60,
+      "includeFiles": "{scripts,data}/**"
+    }
+  }
 }

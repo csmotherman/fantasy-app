@@ -19,22 +19,54 @@ let toastT; const toast = t => { const e = $("#toast"); e.textContent = t; e.hid
 // Old addresses keep working.
 const OLD = [[/^trophies$/, "hall"], [/^hall\/history$/, "hall"], [/^hall\/managers$/, "personal"], [/^hall\/definitions$/, "hall/honors"], [/^rankings$/, "analytics/rankings"], [/^charts$/, "analytics"], [/^luck$/, "analytics/luck"], [/^rivals$/, "rivalries"], [/^more$/, "home"], [/^season$/, "seasons"], [/^season-(\d+)$/, "seasons/$1"], [/^manager-(.+)$/, "managers/$1"], [/^guide-pct$/, "guide/rates"], [/^guide-vsavg$/, "guide/index"], [/^guide-(season|highs)$/, "guide/awards"], [/^guide-records$/, "guide/games"], [/^guide-h2h$/, "guide/games"], [/^guide-who$/, "guide"], [/^guide-(.+)$/, "guide/$1"]];
 
-let E, R, P, ro, last = null;
+let search, E, R, P, ro, last = null, waiting = null, checked = 0, note = "";
+const json = async (url, o) => { const r = await fetch(url, o); if (!r.ok) throw Error(`${url}: ${r.status}`); return r.json(); };
+
+/* ---------- Data: the saved history shows right away, then ESPN's latest replaces it ---------- */
+let movesRaw = null, movesAsked = false, movesFailed = false;
+function use(raw) { const N = build(raw, config); setEngine(N); N.loadMoves = loadMoves; N.movesFailed = movesFailed; if (movesRaw) N.moves = buildMoves(movesRaw, N); E = N; R = buildRecords(E); P = pages(E, R); search = null; }
+const same = (a, b, keys) => keys.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]));
+/** Redraws the page with new data, but never under someone who's typing or has a window open. */
+function swap(f) { const busy = document.querySelector("dialog[open]") || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName); if (busy) { const before = waiting; waiting = () => { before?.(); f(); }; return; } const y = scrollY; f(); route(false); scrollTo(0, y); }
+function fresh(text) { if (text != null) note = text; document.querySelectorAll("[data-fresh]").forEach(e => e.textContent = note); }
+const clock = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+async function refresh() {
+  checked = Date.now(); fresh("Checking ESPN for updates");
+  try {
+    const raw = await json("api/live"), old = E.L; if (raw.schema !== 2 || !Array.isArray(raw.games) || raw.games.length < old.games.length) throw Error("unexpected answer");
+    if (!same(raw, old, ["seasons", "teams", "games", "draft", "managers"])) { const bad = build(raw, config).validate().issues; if (bad.length) throw Error("doesn't reconcile: " + bad[0].t); swap(() => use(raw)); }
+    fresh("Live from ESPN, " + clock(raw.live));
+  } catch (e) { console.warn("Showing saved data.", e); fresh("Saved " + E.L.refreshed); }
+  if (movesAsked) refreshMoves();
+}
+// Trades and lineups are a second, larger file, so they load only when a page needs them.
+async function loadMoves() {
+  if (movesAsked) return; movesAsked = true;
+  try { movesRaw = await json("data/moves.json", { cache: "no-cache" }); E.moves = buildMoves(movesRaw, E); } catch (e) { E.movesFailed = movesFailed = true; console.error(e); }
+  route(false); refreshMoves();
+}
+async function refreshMoves() {
+  try {
+    const raw = await json("api/live?part=moves"), years = Object.keys(raw.seasons || {}); if (!movesRaw || raw.schema !== movesRaw.schema || !years.length || same(raw.seasons, movesRaw.seasons, years)) return;
+    const next = { ...movesRaw, refreshed: raw.live.slice(0, 10), players: { ...movesRaw.players, ...raw.players }, seasons: { ...movesRaw.seasons, ...raw.seasons } }, built = buildMoves(next, E);
+    swap(() => { movesRaw = next; E.moves = built; });
+  } catch (e) { console.warn("Showing saved trades and lineups.", e); }
+}
+
 async function start() {
-  let raw;
-  try { const r = await fetch("data/league.json", { cache: "no-cache" }); if (!r.ok) throw Error(r.status); raw = await r.json(); }
+  try { use(await json("data/league.json", { cache: "no-cache" })); }
   catch (e) { main.innerHTML = `<div class="na"><strong>The league data didn't load</strong><p>Check your connection and try again.</p><button type="button" onclick="location.reload()">Try again</button></div>`; console.error(e); return; }
-  E = build(raw, config); setEngine(E); R = buildRecords(E); P = pages(E, R);
-  let asked = false;          // trades are a second, larger file, so they load only when a page needs them
-  E.loadMoves = async () => { if (asked) return; asked = true; try { const r = await fetch("data/moves.json", { cache: "no-cache" }); if (!r.ok) throw Error(r.status); E.moves = buildMoves(await r.json(), E); } catch (e) { E.movesFailed = true; console.error(e); } route(false); };
   $("#brand span").textContent = E.L.name; document.title = E.L.name + " league history";
   $("#nav").innerHTML = NAV.map(([k, t]) => `<a href="#${k}">${t}</a>`).join("");
   $("#sheet nav").innerHTML = [...SECTIONS, { name: "Help", pages: HELP }].map(s => `<section><h3>${s.name}</h3>${s.pages.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</section>`).join("");
-  $("#foot").innerHTML = HELP.map(([k, t]) => `<a href="#${k}">${t}</a>`).join("") + `<span>Updated ${esc(E.L.refreshed)}. Unofficial fan site, not affiliated with ESPN.</span>`;
-  addEventListener("hashchange", () => route(true)); route(false);
+  $("#foot").innerHTML = HELP.map(([k, t]) => `<a href="#${k}">${t}</a>`).join("") + `<span><span data-fresh></span>. Unofficial fan site, not affiliated with ESPN.</span>`;
+  addEventListener("hashchange", () => route(true)); route(false); refresh();
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - checked > 300000) refresh(); });      // back after a while
 }
 
 function route(moved) {
+  if (waiting) { const f = waiting; waiting = null; f(); }
   const raw=location.hash.slice(1)||"home", split=raw.indexOf("?"); let path=split<0?raw:raw.slice(0,split); const query=split<0?"":raw.slice(split+1); try{path=decodeURIComponent(path)}catch{} const old=OLD.find(([r])=>r.test(path)); if(old){path=path.replace(...old);history.replaceState(null,"","#"+path+(query?"?"+query:""));}
   const [page, a, b] = path.split("/"), q = new URLSearchParams(query); let html = null, err = false;
   clearTables(); ro?.disconnect(); $("#tip").hidden = true;
@@ -45,7 +77,7 @@ function route(moved) {
   const mark = (s, on) => document.querySelectorAll(s).forEach(x => on(x.hash.slice(1)) ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
   mark("#nav a,#tabs a", k => k === (at.section?.id || page)); mark("#sheet nav a", k => k === at.item);
   const h1 = main.querySelector("h1"); document.title = (h1 && page !== "home" ? h1.textContent.trim() + " | " : "") + E.L.name;
-  ro = mountCharts(main); const cur = main.querySelectorAll(".chips [aria-current]"); cur.forEach(c => c.parentElement.scrollLeft = c.offsetLeft - c.parentElement.offsetLeft - 40);
+  fresh(); ro = mountCharts(main); const cur = main.querySelectorAll(".chips [aria-current]"); cur.forEach(c => c.parentElement.scrollLeft = c.offsetLeft - c.parentElement.offsetLeft - 40);
   if ($("#sheet").open) $("#sheet").close(); if ($("#find").open) $("#find").close();
   const same = last === path; last = path; if (!moved || same) return;
   const to = page === "guide" && a && document.getElementById("g-" + a); if (to) to.scrollIntoView(); else scrollTo(0, 0); h1?.focus({ preventScroll: true });
@@ -69,7 +101,6 @@ async function preview(file) {
 }
 
 /* ---------- Search ---------- */
-let search;
 const find = $("#find"), fi = $("#findIn"), fo = $("#findOut");
 const row = (x, on) => `<li><a href="#${esc(x.h)}"${on ? ' class="on"' : ""}><span><strong>${esc(x.t)}</strong>${x.detail?`<small class="find-detail">${esc(x.detail)}</small>`:""}</span><small>${esc(x.k)}</small></a></li>`;
 const START = () => `<li class="dim">Try a name, two names, a year or a record.</li>` + [["seasons/" + E.currentYear, E.currentYear + " season", "Season"], ["hall", "Trophy Room", "Hall of Fame"], ["goat", "GOAT Debate", "Hall of Fame"], ["rivalries", "Rivalries", "Managers"], ["records", "Record Book", "Records"]].map(([h, t, k]) => row({ h, t, k })).join("");

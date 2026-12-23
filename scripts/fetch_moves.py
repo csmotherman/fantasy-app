@@ -11,7 +11,7 @@ A season that fails to load keeps the data it already had.
 ESPN lists the players only for trades the cookie's owner was part of. The rest come from its player
 cards. Every trade says where its players came from: "espn", "card", or no source when ESPN doesn't list them.
 """
-import collections, datetime, json, os, pathlib, sys, time
+import collections, concurrent.futures, datetime, json, os, pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from fetch_league import API, POSITIONS, ROOT, player_names
 
@@ -89,12 +89,16 @@ def read_season(year, get, names, owner):
     status = info.get("status") or {}
     last = min(18, status.get("finalScoringPeriod") or 18, status.get("latestScoringPeriod") or 18)
     txs, rosters, lineups, people = {}, {}, collections.defaultdict(dict), dict(names)
-    for week in range(0, 19):
-        for t in get(["mTransactions2"], scoringPeriodId=week).get("transactions") or []:
+    with concurrent.futures.ThreadPoolExecutor(8) as pool:
+        logs = pool.map(lambda w: get(["mTransactions2"], scoringPeriodId=w), range(0, 19))
+        boards = pool.map(lambda w: get(["mMatchup", "mMatchupScore"], scoringPeriodId=w), range(1, last + 1))
+        logs, boards = list(logs), list(boards)
+    for log in logs:
+        for t in log.get("transactions") or []:
             txs[t["id"]] = t
-    for week in range(1, last + 1):
+    for week, board in enumerate(boards, 1):
         rosters[week] = {}
-        for g in get(["mMatchup", "mMatchupScore"], scoringPeriodId=week).get("schedule") or []:
+        for g in board.get("schedule") or []:
             for side in ("home", "away"):
                 s = g.get(side) or {}
                 for e in (s.get("rosterForCurrentScoringPeriod") or {}).get("entries") or []:
@@ -118,8 +122,9 @@ def read_season(year, get, names, owner):
     if any(not t["legs"] for t in trades):
         ids, cards = sorted({p for r in rosters.values() for p in r} | {i["playerId"] for t in txs for i in t.get("items") or [] if i.get("playerId")}), []
         try:
-            for k in range(0, len(ids), 40):
-                cards += get(["kona_playercard"], {"players": {"filterIds": {"value": ids[k:k + 40]}, "filterStatsForTopScoringPeriodIds": {"value": last, "additionalValue": [f"00{year}", f"10{year}"]}}}).get("players") or []
+            with concurrent.futures.ThreadPoolExecutor(8) as pool:
+                for d in pool.map(lambda k: get(["kona_playercard"], {"players": {"filterIds": {"value": ids[k:k + 40]}, "filterStatsForTopScoringPeriodIds": {"value": last, "additionalValue": [f"00{year}", f"10{year}"]}}}), range(0, len(ids), 40)):
+                    cards += d.get("players") or []
         except RuntimeError as e:
             print(f"{year}: player cards stopped at {len(cards)} ({e})")
         known = card_legs(cards)
