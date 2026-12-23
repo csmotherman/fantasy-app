@@ -358,3 +358,6 @@ button.visual-share-icon:hover,button.visual-share-icon:focus-visible{color:var(
 .lineup li{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:baseline;padding:5px 8px;border-radius:4px}.lineup b{font:700 18px/1.3 var(--fig)}.lineup .new{background:var(--deep)}.panel h3{margin:0 0 6px;font:700 19px/1.2 var(--fig)}.lineup+.trade-sum{display:flex;justify-content:space-between;padding:6px 8px 0}
 .trade-sum.plus{border-top:0;margin-top:0;padding-top:0}.lineups details{margin-top:8px}.lineups summary{cursor:pointer;padding:6px 8px;color:var(--soft);font-weight:600}.lineups .trade-sum{display:flex;justify-content:space-between;padding:6px 8px 0}.lineup li span small{margin-left:2px}.flips{display:grid;gap:10px}.flips small{color:var(--soft)}
 .team-pick{display:flex;align-items:center;gap:10px;font-weight:600}.team-pick span{color:var(--soft)}.team-pick select{flex:1;min-width:0;max-width:460px;min-height:48px}.team-week{margin:12px 0}.heat .sat{color:var(--soft);background:none;opacity:.75}
+
+/* Hindsight lineup audit: labels reinforce color for accessibility. */
+.lineup li.lineup-change{background:var(--deep);border-left:3px solid var(--gold);padding-left:5px}.lineup .decision{display:block;margin-left:0;color:var(--soft);font-size:.75rem;font-weight:600}.lineups .trade-sum b{white-space:nowrap}

@@ -10,6 +10,7 @@ export const SECTIONS = [
   { id: "managers", name: "Managers", about: "One person, or two against each other", pages: [
     ["managers", "All managers", "Every career, with stats, history and playoffs.", "profile profiles people teams owners players"],
     ["rivalries", "Rivalries", "Head-to-head records for every pair.", "rivalry center rivals head to head h2h matchup versus record against"],
+    ["lineups", "Start/sit accuracy", "Who starts the best available players, and who leaves points on the bench.", "start sit accuracy optimal lineup efficiency bench mistakes roster best starts points left on bench"],
     ["moves", "Trades and pickups", "Every trade and waiver pickup, and who came out ahead.", "trade traded trading waiver waivers wire free agent agents adds drops transactions moves best worst lopsided partner deals"],
     ["compare", "Compare", "Two to four careers side by side.", "comparison side by side managers versus"],
     ["personal", "Trophy cabinets", "Everyone's trophies and league records held.", "personal hall of fame trophies trophy case awards cabinet achievements honors"]] },

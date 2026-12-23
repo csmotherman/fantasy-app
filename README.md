@@ -67,3 +67,7 @@ Opening or refreshing the site asks ESPN for the latest. The saved files in `dat
 **One-time setup:** in Vercel, open the project's Settings, then Environment Variables, and add `ESPN_S2` and `SWID` for Production and Preview. Then redeploy. When the cookies expire, replace the values and redeploy.
 
 The Tuesday GitHub job is now only a backup that refreshes the saved copy. The site doesn't depend on it.
+
+### Start/sit accuracy
+
+The Start/sit accuracy page (`#lineups`) uses the saved weekly rosters and the official completed weekly scores. An exact roster optimizer considers the season’s configured starting slots, recorded player positions and FLEX, excludes IR, maximizes actual points, and breaks ties by retaining actual starters. Accuracy = actual starters in that optimal lineup / optimal starters; a fillable open slot counts against the manager. Weekly results also show points left on the bench, perfect lineups, and points efficiency. Career rates are weighted by starter opportunities. By default the leaderboard includes the regular season and championship bracket; its game filter can include all games. It measures hindsight, not pre-kickoff predictability, and historical multi-position eligibility is approximated by stored player positions and observed starting slots.
