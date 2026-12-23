@@ -26,7 +26,7 @@ async function start() {
   catch (e) { main.innerHTML = `<div class="na"><strong>The league data didn't load</strong><p>Check your connection and try again.</p><button type="button" onclick="location.reload()">Try again</button></div>`; console.error(e); return; }
   E = build(raw, config); setEngine(E); R = buildRecords(E); P = pages(E, R);
   let asked = false;          // trades are a second, larger file, so they load only when a page needs them
-  E.loadMoves = async () => { if (asked) return; asked = true; try { const r = await fetch("data/moves.json", { cache: "no-cache" }); if (!r.ok) throw Error(r.status); E.moves = buildMoves(await r.json()); } catch (e) { E.movesFailed = true; console.error(e); } route(false); };
+  E.loadMoves = async () => { if (asked) return; asked = true; try { const r = await fetch("data/moves.json", { cache: "no-cache" }); if (!r.ok) throw Error(r.status); E.moves = buildMoves(await r.json(), E); } catch (e) { E.movesFailed = true; console.error(e); } route(false); };
   $("#brand span").textContent = E.L.name; document.title = E.L.name + " league history";
   $("#nav").innerHTML = NAV.map(([k, t]) => `<a href="#${k}">${t}</a>`).join("");
   $("#sheet nav").innerHTML = [...SECTIONS, { name: "Help", pages: HELP }].map(s => `<section><h3>${s.name}</h3>${s.pages.map(([h, t]) => `<a href="#${h}">${t}</a>`).join("")}</section>`).join("");

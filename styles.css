@@ -354,3 +354,5 @@ button.visual-share-icon:hover,button.visual-share-icon:focus-visible{color:var(
 .trade-sum{margin-top:auto;border-top:1px solid var(--line);padding-top:6px;color:var(--soft)}.trade-sum.won,.trade-sum.won b{color:var(--gold)}.trades+.row{margin-top:12px}
 @media(min-width:560px){.trade-sides{grid-template-columns:1fr 1fr;gap:24px}}
 .flip{white-space:nowrap}
+.trade-when{display:flex;justify-content:space-between;gap:12px}.trade-games{color:var(--soft);font-size:15px}.trade-sides .flip{flex:none;text-align:right}
+.lineup li{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:baseline;padding:5px 8px;border-radius:4px}.lineup b{font:700 18px/1.3 var(--fig)}.lineup .new{background:var(--deep)}.panel h3{margin:0 0 6px;font:700 19px/1.2 var(--fig)}.lineup+.trade-sum{display:flex;justify-content:space-between;padding:6px 8px 0}
