@@ -1,21 +1,10 @@
 // Signature destinations: computed from the same reconciled league data as the archive.
+import { SECTIONS, HELP } from "./map.js";
 import { REG, WB, THIRD, sum } from "./engine.js";
-import { F, esc, name, mgr, yr, gm, when, panel, kv, title, opt, table, art, bars, avatar } from "./ui.js";
+import { F, esc, name, mgr, yr, gm, when, panel, kv, title, tabs, opt, table, art, bars, avatar } from "./ui.js";
 import { recordWatch, recentRecords } from "./insights.js";
 
-export const FEATURES = [
-  ["goat", "GOAT Debate", "Rank careers by titles, peak, efficiency, scoring and longevity.", "legacy best greatest manager ranking"],
-  ["rivalries", "Rivalry Center", "Every meeting, playoff elimination and head-to-head streak.", "head to head matchup"],
-  ["unlucky", "Unluckiness Index", "Find the managers whose weekly scores deserved more wins.", "luck schedule expected wins"],
-  ["watch", "Record Watch", "See records within reach and milestones approaching.", "chase milestones"],
-  ["triple", "Triple Crown Club", "Championship, regular-season crown and scoring crown in one year.", "trophy titles awards"],
-  ["dynasty", "Dynasty Tracker", "The best consecutive three- and five-season runs.", "peak era dominance"],
-  ["whatif", "What If?", "Replay the schedule, swap opponents, or add a league-median game.", "simulation median hypothetical"],
-  ["personal", "Personal Hall of Fame", "Open any manager’s trophies, honors and personal records.", "profile cabinet achievements career best"],
-  ["finder", "Stat Finder", "Query games, seasons and careers with custom filters.", "search database custom statistics"],
-  ["compare", "Compare Managers", "Compare careers and individual seasons side by side.", "comparison"],
-  ["analytics", "League Analytics", "Scoring trends, close games, rankings and championship patterns.", "charts scoring"],
-];
+export const LUCK = [["unlucky", "Who got robbed"], ["analytics/luck", "Luck and schedule charts"]];
 export const featureCards = list => `<div class="feature-grid">${list.map(([h,t,d]) => `<a class="feature-card" href="#${h}"><strong>${t}</strong><span>${d}</span><span class="feature-open" aria-hidden="true">↗</span></a>`).join("")}</div>`;
 const eq = x => x.w + x.t / 2;
 const byScore = (a,b) => b.score-a.score || b.titles-a.titles || b.pct-a.pct;
@@ -157,16 +146,13 @@ const dec=(k,l)=>({k,l,h:x=>F.d1(x[k])});
 const yearOptions=(E,all=false)=>[...(all?[["","All seasons"]]:[]),...E.seasons.slice().reverse().map(s=>[s.year,s.year+(s.complete?"":" · in progress")])];
 const select=(n,l,items,v)=>`<label>${l}<select name="${n}">${opt(items,v)}</select></label>`;
 const link=(h,t)=>`<a class="btn quiet" href="#${h}">${t}</a>`;
-const back=()=>`<p class="crumb"><a href="#explore">Explore</a> / League history</p>`;
 const empty=(t)=>`<p class="dim">${t}</p>`;
 export function featurePages(E,R){
  const P={};
- P.explore=()=>title("Explore the league","Find the answer, not another wall of statistics.")+
- `<h2 class="group-title">Legacy & history</h2>`+featureCards(FEATURES.filter(x=>["goat","dynasty","triple","personal","watch"].includes(x[0])))+
- `<h2 class="group-title">Matchups & competition</h2>`+featureCards(FEATURES.filter(x=>["rivalries","unlucky","whatif","compare"].includes(x[0])))+
- `<h2 class="group-title">Research the archive</h2>`+featureCards([...FEATURES.filter(x=>["finder","analytics"].includes(x[0])),["records","Record Book","Browse historical highs, lows, streaks and milestones."],["guide","Stats guide","Definitions and calculation rules."],["coverage","Data coverage","What is available and how it is checked."]]);
- P.personal=()=>back()+title("Personal Hall of Fame","Every manager’s trophy collection, personal bests and records.")+
-   `<div class="personal-grid">${E.careers.filter(c=>c.seasons).sort((a,b)=>b.titles-a.titles||b.regTitles-a.regTitles||b.scoringTitles-a.scoringTitles).map(c=>{const slug=E.manager.get(c.m).slug,held=R.filter(r=>r.available&&r.holders.some(h=>h.m===c.m||h.m2===c.m)).length;return `<section class="panel personal-card"><h2>${mgr(c.m,true)}</h2><div class="personal-trophies">${[["title","Championships",c.titles],["regTitle","Regular season",c.regTitles],["scoring","Scoring titles",c.scoringTitles]].map(([k,l,n])=>`<div>${art(k,30)}<strong>${n??"—"}</strong><small>${l}</small></div>`).join("")}</div><p class="note">${held} league records held · ${c.finals} finals · ${c.playoffs} playoff trips</p><div class="row">${link("managers/"+slug+"/trophies","Trophy case")}${link("managers/"+slug+"/records","Personal bests")}</div></section>`}).join("")}</div>`;
+ P.explore=()=>title("All pages","Everything on the site, grouped by the question it answers.")+
+   [...SECTIONS,{name:"Help",about:"How the numbers work",pages:HELP.filter(x=>x[0]!=="explore")}].map(s=>`<section><h2 class="group-title">${s.name}</h2><p class="note">${s.about}</p>${featureCards(s.pages)}</section>`).join("");
+ P.personal=()=>title("Trophy cabinets","Everyone’s trophies, by year.")+
+   `<div class="personal-grid">${E.careers.filter(c=>c.seasons).sort((a,b)=>b.titles-a.titles||b.regTitles-a.regTitles||b.scoringTitles-a.scoringTitles).map(c=>{const slug=E.manager.get(c.m).slug,held=R.filter(r=>r.available&&r.holders.some(h=>h.m===c.m||h.m2===c.m)).length;return `<section class="panel personal-card"><h2>${mgr(c.m,true)}</h2><div class="personal-trophies">${[["title","Championships",c.titles],["regTitle","Regular season",c.regTitles],["scoring","Scoring titles",c.scoringTitles]].map(([k,l,n])=>`<div>${art(k,30)}<strong>${n??"—"}</strong><small>${l}</small></div>`).join("")}</div><div class="cab-row">${E.awards.filter(a=>a.m===c.m&&E.AWARDS[a.type].major).sort((a,b)=>a.s-b.s).map(a=>`<a href="#seasons/${a.s}" title="${E.AWARDS[a.type].name}, ${a.s}">${art(a.type,30)}<small>${a.s}</small></a>`).join("")||"<p class='dim'>Empty, for now.</p>"}</div><p class="note">${held} league records held · ${c.finals} finals · ${c.playoffs} playoff trips</p><div class="row">${link("managers/"+slug+"/trophies","Trophy case")}${link("managers/"+slug+"/records","Personal bests")}</div></section>`}).join("")}</div>`;
  P.goat=(_,__,q)=>{
     const preset=q.get("preset")==="custom"?"custom":GOAT_PRESETS[q.get("preset")]?q.get("preset"):"balanced";
     const labels=["Championships","Peak","Efficiency","Scoring","Longevity"];
@@ -199,40 +185,39 @@ export function featurePages(E,R){
     const extra=projected?[{k:"rankDelta",l:"Rank change",h:r=>delta(r.rankDelta)},{k:"scoreDelta",l:"Score change",h:r=>delta(r.scoreDelta,true)},{k:"beforeRank",l:"Current rank",off:true},{...dec("beforeScore","Current score"),off:true}]:[];
     const cols=[{k:"rank",l:"#",asc:1},mcol,{...dec("score","GOAT score"),h:r=>`<strong class="goat-score">${F.d1(r.score)}</strong>`},...extra,{k:"titles",l:"Titles"},{k:"finals",l:"Finals"},...(projected?[{k:"thirds",l:"Third places"},{k:"podiums",l:"Podiums"},{k:"legacyDelta",l:"Legacy pts change",h:r=>delta(r.legacyDelta,true)}]:[]),rate("pct","Win %"),rate("apPct","All-play %"),dec("idx","Scoring index"),{k:"seasons",l:"Seasons"},{k:"peak",l:"Best 3-year peak",v:r=>r.peak?.score,h:r=>projected&&r.peak.end===E.currentYear?`${r.peak.start}–${r.peak.end} (proj.)`:`<a href="#dynasty?m=${E.manager.get(r.m).slug}">${r.peak.start}–${r.peak.end}</a>`},...labels.map((l,i)=>({k:"p"+i,l:l+" /100",off:true,v:r=>r.parts?.[i],h:r=>F.d1(r.parts[i])}))];
     const hidden=projected?`<input type="hidden" name="scenarioYear" value="${fixtures.year}">${champion?`<input type="hidden" name="champion" value="${esc(champion)}">`:""}${third?`<input type="hidden" name="third" value="${esc(third)}">`:""}`:"";
-    return back()+title("GOAT Debate","A transparent, adjustable case for the greatest manager in league history.")+
+    return title("GOAT Debate","A transparent, adjustable case for the greatest manager in league history.")+
       `<form class="filters" data-q="goat">${hidden}${select("preset","Ranking philosophy",[["balanced","Balanced"],["rings","Championship-first"],["performance","Performance-first"],["longevity","Longevity-first"],["custom","Custom weights"]],preset)}${preset==="custom"?`<div class="custom-weights">${labels.map((l,i)=>`<label>${l}<input type="number" min="0" max="100" step="1" name="w${i}" value="${custom[i]}"></label>`).join("")}</div><small>Weights are automatically normalized to 100%. All-zero weights restore balanced.</small>`:""}</form>`+
       simulator+
       `<section class="panel goat-hero">${leader?`<div class="goat-leader">${art("title",64)}<div><p>${winningTitle?"Projected":"Current"} #1 · ${esc(preset)}</p><h2>${mgr(leader.m,true)}</h2><strong class="big">${F.d1(leader.score)} / 100</strong>${projected?`<small class="goat-baseline">Current #1: ${name(baseline[0].m)} · ${F.d1(baseline[0].score)}</small>`:""}</div></div>${kv([["Championships",leader.titles],["Career record",F.rec(leader)],["Scoring index",F.d1(leader.idx)],["Peak",leader.peak.start+"–"+leader.peak.end]])}`:empty("No eligible managers yet.")}</section>`+
       panel(projected?"Scenario GOAT rankings":"All-time GOAT rankings",`<p class="goat-scroll-hint">Swipe to see more stats. Manager names stay visible.</p>`+table(projected?"goat-scenario":"goat",cols,rows,{sort:"score",size:30}),{cls:"goat-rankings",note:projected?`${winningTitle?"Projected results — changes versus official rankings under the same weights.":"Championship undecided: GOAT scores stay current. The third-place pick changes podiums and legacy points."} Rank change: positive = moves up. No official records are changed.`:"Minimum 26 regular-season games and a complete consecutive three-season peak. Current-season regular-season results count toward career metrics; peak uses completed seasons only."})+
       panel("How the debate is weighted",bars(labels.map((label,i)=>({label,v:weights[i],t:Number(weights[i].toFixed(1))+"%",hot:true})),{max:100}),{cls:"goat-weights",note:"Category scores are tied percentiles among eligible managers. Presets or custom weights change the ranking, not the underlying data."})+
-      panel("The cases for the contenders",`<div class="feature-grid">${rows.slice(0,3).map(r=>`<section class="feature-card"><strong>#${r.rank} ${mgr(r.m)}</strong><span>${r.titles} championships · ${r.finals} finals · ${F.p(r.apPct)} all-play</span><span>Best category: ${labels[r.parts.indexOf(Math.max(...r.parts))]}. Weakest: ${labels[r.parts.indexOf(Math.min(...r.parts))]}.</span><a href="#managers/${E.manager.get(r.m).slug}/trophies">Official Personal Hall of Fame</a></section>`).join("")}</div>`)+
+      panel("The cases for the contenders",`<div class="feature-grid">${rows.slice(0,3).map(r=>`<section class="feature-card"><strong>#${r.rank} ${mgr(r.m)}</strong><span>${r.titles} championships · ${r.finals} finals · ${F.p(r.apPct)} all-play</span><span>Best category: ${labels[r.parts.indexOf(Math.max(...r.parts))]}. Weakest: ${labels[r.parts.indexOf(Math.min(...r.parts))]}.</span><a href="#managers/${E.manager.get(r.m).slug}/trophies">Trophy case</a></section>`).join("")}</div>`)+
       panel("Method & eligibility",`<p>Championships: 65% titles, 20% finals, 10% regular-season titles, 5% scoring titles. Efficiency: 65% win percentage and 35% playoff rate. Scoring: 55% era-adjusted index and 45% all-play rate. Longevity: 55% seasons and 45% games. Peak: best three-season dynasty score.</p><p>These are percentile scores, not probabilities or objective truths. A 100 means best in the eligible sample; shared values receive their average rank. Ties are displayed to one decimal. The historical legacy ranking remains separate.</p><p><strong>Not yet eligible:</strong> ${excluded.map(c=>mgr(c.m)).join(", ")||"None"}.</p>`+link("dynasty","Inspect peak windows")+link("analytics/rankings","Original legacy rankings")+link("compare","Compare head to head"));
  };
  P.dynasty=(_,__,q)=>{
     const n=q.get("n")==="5"?5:3, who=E.bySlug.get(q.get("m"))?.id, all=q.get("show")==="all", raw=dynastyWindows(E,n).filter(c=>!who||c.m===who), rows=all||who?raw:raw.filter((c,i)=>raw.findIndex(x=>x.m===c.m)===i);
-    return back()+title("Dynasty Tracker","The greatest sustained runs in league history.")+`<form class="filters" data-q="dynasty">${select("n","Window",[[3,"3 seasons"],[5,"5 seasons"]],n)}${select("m","Manager",[["","Everyone"],...E.managers.map(m=>[m.slug,m.name])],q.get("m")||"")}${select("show","Display",[["best","Best run per manager"],["all","All overlapping runs"]],all?"all":"best")}</form>`+
+    return title("Dynasties","The greatest sustained runs in league history.")+`<form class="filters" data-q="dynasty">${select("n","Window",[[3,"3 seasons"],[5,"5 seasons"]],n)}${select("m","Manager",[["","Everyone"],...E.managers.map(m=>[m.slug,m.name])],q.get("m")||"")}${select("show","Display",[["best","Best run per manager"],["all","All overlapping runs"]],all?"all":"best")}</form>`+
       (rows[0]?panel("Greatest run",kv([["Manager",mgr(rows[0].m,true)],["Era",rows[0].start+"–"+rows[0].end],["Titles",rows[0].titles],["Record",F.rec(rows[0])],["Dynasty score",F.d1(rows[0].score)]])):empty("No qualifying runs."))+
       panel("Ranked runs",table("dynasty",[{...mcol},{k:"start",l:"Era",h:r=>yr(r.start)+"–"+yr(r.end)},dec("score","Dynasty score"),{k:"titles",l:"Titles"},{k:"finals",l:"Finals"},{k:"playoffs",l:"Playoff trips"},{k:"w",l:"Record",h:F.rec},rate("pct","Win %"),rate("apPct","All-play %"),dec("idx","Scoring index")],rows,{sort:"score",size:15}),{note:"Only consecutive, completed seasons in which the manager participated. Score = 40% championship rate + 15% finals rate + 10% playoff rate + 15% win rate + 20% all-play rate, on a 0–100 scale."});
  };
  P.unlucky=(_,__,q)=>{
     const y=E.season.has(+q.get("y"))?+q.get("y"):null,min=y?1:26,rows=unluckiness(E,y).filter(c=>c.n>=min).sort((a,b)=>b.per13-a.per13), losses=E.reg.filter(x=>(!y||x.s===y)&&x.r==="L"&&x.x>x.med).sort((a,b)=>a.rank-b.rank||b.x-a.x);
-    return back()+title("Unluckiness Index","Separate schedule results from weekly scoring strength.")+`<form class="filters" data-q="unlucky">${select("y","Season",yearOptions(E,true),y||"")}</form>`+
+    return title("Luck","Who the schedule helped and who it robbed.")+tabs("",LUCK,"unlucky")+`<form class="filters" data-q="unlucky">${select("y","Season",yearOptions(E,true),y||"")}</form>`+
      (rows[0]?panel("Most schedule-unlucky",kv([["Manager",mgr(rows[0].m,true)],["Wins below expected",F.s1(rows[0].deficit)],["Per 13 games",F.s1(rows[0].per13)],["Actual record",F.rec(rows[0])],["Expected wins",F.d1(rows[0].xw)]])):empty("No qualifying games."))+
      panel("Schedule luck rankings",table("unlucky",[mcol,{k:"n",l:"Games"},{k:"w",l:"Record",h:F.rec},dec("xw","Expected wins"),dec("deficit","Wins below expected"),dec("per13","Deficit / 13 games"),rate("apPct","All-play %"),{k:"topLoss",l:"Top-3 score losses"},{k:"medianLoss",l:"Above-median losses"},{k:"closeLoss",l:"Losses by 5 or less"}],rows,{sort:"per13"}),{note:`Positive = unlucky; negative = benefited. ${min} game minimum. Regular season only. Expected wins sum the share of possible opponents beaten each week (ties count half). Not a prediction of future results.`})+
-     panel("Most painful losses",table("pain",[mcol,{k:"o",l:"Opponent",h:x=>mgr(x.o)},{k:"s",l:"Season",h:x=>yr(x.s)},{k:"p",l:"Week",h:x=>gm(x.g.id,"Week "+x.p)},dec("x","Score"),dec("y","Opponent score"),{k:"rank",l:"Weekly rank",asc:1},{k:"d",l:"Margin",h:x=>F.s2(x.d)}],losses,{sort:"rank",dir:1,size:10}),{note:"Every above-median loss; sort to find the highest scores or closest defeats."})+link("analytics/luck","Full schedule analytics");
+     panel("Most painful losses",table("pain",[mcol,{k:"o",l:"Opponent",h:x=>mgr(x.o)},{k:"s",l:"Season",h:x=>yr(x.s)},{k:"p",l:"Week",h:x=>gm(x.g.id,"Week "+x.p)},dec("x","Score"),dec("y","Opponent score"),{k:"rank",l:"Weekly rank",asc:1},{k:"d",l:"Margin",h:x=>F.s2(x.d)}],losses,{sort:"rank",dir:1,size:10}),{note:"Every above-median loss; sort to find the highest scores or closest defeats."});
  };
  P.watch=()=>{
     const rows=recordChases(E,R), fresh=recentRecords(E,R);
-    return back()+title("Record Watch","Automatic record chases and recent achievements.")+
+    return title("Record Watch","Automatic record chases and recent achievements.")+
       panel("Within reach",rows.length?`<ul class="watch-list">${rows.map(w=>`<li>${mgr(w.m,true)}<a href="#${w.href}">${esc(w.t)}</a></li>`).join("")}</ul>`:empty("No active chases meet the thresholds."),{note:"Based on recorded totals and active managers. A chase is proximity, not a forecast or a guarantee of another eligible game."})+
-      panel("Records set or tied this season",fresh.length?`<ul class="watch-list">${fresh.map(({r,h,tied})=>`<li>${mgr(h.m,true)}<a href="#records/${r.id}">${esc(r.title)} · ${h.txt}${tied?" (tied)":""}</a></li>`).join("")}</ul>`:empty("No current-season records in these categories."))+
-      featureCards([["records","Record Book","Every verified record and its history."],["records/milestones","Career milestones","First and fastest to major thresholds."]]);
+      panel("Records set or tied this season",fresh.length?`<ul class="watch-list">${fresh.map(({r,h,tied})=>`<li>${mgr(h.m,true)}<a href="#records/${r.id}">${esc(r.title)} · ${h.txt}${tied?" (tied)":""}</a></li>`).join("")}</ul>`:empty("No current-season records in these categories."));
  };
  P.triple=()=>{
     const completed=E.teams.filter(t=>E.podium.has(t.s)), qualify=completed.filter(t=>t.title&&t.regTitle&&t.scoringTitle), near=completed.filter(t=>[t.title,t.regTitle,t.scoringTitle].filter(Boolean).length===2).sort((a,b)=>b.s-a.s), pending=E.teams.filter(t=>!E.podium.has(t.s)&&t.regTitle&&t.scoringTitle&&!E.wb.some(x=>x.s===t.s&&x.m===t.m&&x.r==="L"));
     const crown=(k,l)=>({k,l,v:t=>t[k]?1:0,h:t=>t[k]?"✓":"—"});
     const cols=[mcol,{k:"s",l:"Season",h:t=>yr(t.s)},crown("title","Championship"),crown("regTitle","Regular season"),crown("scoringTitle","Scoring title")];
-    return back()+title("Triple Crown Club","The rarest sweep: all three major crowns in a single season.")+
+    return title("Triple Crown","The rarest sweep: all three major crowns in a single season.")+
       panel("Triple Crown winners",qualify.length?table("triple",cols,qualify,{sort:"s"}):`<div class="empty-feature">${art("title",52)}<h2>The club is still empty</h2><p>No completed season has produced all three crowns for the same manager.</p></div>`)+
       panel("Two crowns — one away",table("nearTriple",cols,near,{sort:"s"}),{note:"Completed seasons only."})+
       (pending.length?panel("Still in contention",`<ul class="plain">${pending.map(t=>`<li>${mgr(t.m)} — ${yr(t.s)}: regular-season and scoring crowns; championship not final.</li>`).join("")}</ul>`):"")+link("hall","Full Hall of Fame");
@@ -251,7 +236,7 @@ export function featurePages(E,R){
       const rows=swappedStandings(E,y,a,b);
       body=rows?panel("Swapped-schedule standings",table("swap",[...common,{k:"sim",l:"New record",v:t=>t.sim?eq(t.sim):null,h:t=>F.rec(t.sim)},rate("pct","New win %"),dec("pf","Points")],rows,{sort:"rank",dir:1}),{note:"Swap the two managers’ slots in every recorded fixture, including games against each other; each retains their own weekly score. Rank by winning percentage, then points."}):empty("Choose distinct managers with complete weekly scores. This swap cannot be calculated.");
     }
-    return back()+title("What If?","Replay history without changing anyone’s weekly scores.")+
+    return title("What If?","Replay history without changing anyone’s weekly scores.")+
       `<form class="filters" data-q="whatif">${select("y","Season",yearOptions(E),y)}${select("mode","Scenario",[["median","Add league-median game"],["random","Randomize opponents"],["swap","Swap two schedules"]],mode)}${mode==="swap"?select("a","First manager",options,a)+select("b","Second manager",options,b):""}</form>`+
       (!E.season.get(y).regularDone?`<p class="notice">Provisional results through the last played week.</p>`:"")+body+
       `<p class="note">Counterfactual regular-season results only. These do not change official records or imply who would win a hypothetical playoff bracket. The playoff cutoff uses the historical number of playoff spots and hypothetical rank, not alternate bracket results. Official seed may differ due to league-specific tiebreakers.</p>`+link("seasons/"+y,"Official season");

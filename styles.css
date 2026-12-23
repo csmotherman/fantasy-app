@@ -285,3 +285,17 @@ button.visual-share-icon:hover,button.visual-share-icon:focus-visible{color:var(
 .goat-upcoming-game>span{color:var(--gold);font-size:13px}
 .goat-upcoming-game:hover{border-color:var(--gold)}
 @media(max-width:680px){.goat-scenario-games{grid-template-columns:1fr}.goat-choice{min-height:56px}.goat-scenario-summary{font-size:13px}}
+
+/* Finding your way: section links, the phone page picker and the full menu. */
+#nav{margin-left:auto}#menuBtn{margin-left:0}@media(max-width:1079px){.bar>[data-find]{margin-left:auto}#tabs a{font-size:12px;white-space:nowrap;min-width:0}}
+.bar{gap:8px}
+.strip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:-4px}
+.strip a{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;color:var(--soft);font-weight:600;font-size:15px;text-decoration:none}
+.strip a:hover{color:var(--ink);background:var(--s2)}
+.strip [aria-current]{color:var(--ink);background:var(--deep);border-color:#24563f}
+.jump{display:flex;align-items:center;gap:10px;font-weight:600}.jump span{color:var(--soft)}.jump select{flex:1;min-width:0;min-height:48px;font-weight:600}
+@media(max-width:759px){.tabs.wide,.profile-subtabs{display:none}.strip a{padding:5px 10px;font-size:14px}}
+@media(min-width:760px){.jump{display:none}}
+#sheet nav{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px}#sheet h3{margin:0 0 4px;font:700 18px/1.2 var(--fig);color:var(--gold)}
+#sheet nav a{display:flex;align-items:center;min-height:42px;padding:6px 10px;margin-inline:-2px;background:none;border-radius:6px;text-decoration:none;font-weight:500}#sheet nav a:hover{background:var(--s2)}#sheet nav [aria-current]{background:var(--deep);color:var(--ink)}
+.cab-row{display:flex;flex-wrap:wrap;gap:8px 12px;margin:0 0 12px}.cab-row a{text-align:center;text-decoration:none;min-width:40px}.cab-row small{display:block}

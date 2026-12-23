@@ -19,7 +19,9 @@ export const panel = (t, body, o = {}) => `<section class="panel ${o.cls || ""}"
 export const na = (need, what = "This") => `<div class="na"><strong>${what === "This" ? "" : what + ": "}${what === "This" ? "Not" : "not"} available yet</strong><p>Needs ${need}. <a href="#coverage">See what's loaded</a></p></div>`;
 export const kv = rows => `<dl class="kv">${rows.filter(Boolean).map(([k, v, s]) => `<div><dt>${k}</dt><dd>${v}</dd>${s ? `<small>${s}</small>` : ""}</div>`).join("")}</dl>`;
 export const title = (t, sub = "", extra = "") => `<div class="title"><div><h1 tabindex="-1">${t}</h1>${sub ? `<p>${sub}</p>` : ""}</div>${extra ? `<div class="acts">${extra}</div>` : ""}</div>`;
-export const tabs = (base, list, cur) => `<nav class="tabs" aria-label="Sections">${list.map(([k, t]) => `<a href="#${base}${k ? "/" + k : ""}"${k === cur ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+// Phones get one dropdown that shows every choice; wider screens get the row of tabs.
+export const jump = (groups, cur) => `<label class="jump"><span>View</span><select data-jump>${groups.map(([g, l]) => { const o = l.map(([h, t]) => `<option value="${h}"${h === cur ? " selected" : ""}>${t}</option>`).join(""); return g ? `<optgroup label="${g}">${o}</optgroup>` : o; }).join("")}</select></label>`;
+export const tabs = (base, list, cur, alone) => { const at = k => [base, k].filter(Boolean).join("/"), small = list.length < 4 || alone; return (small ? "" : jump([["", list.map(([k, t]) => [at(k), t])]], at(cur))) + `<nav class="tabs${small ? "" : " wide"}" aria-label="Sections">${list.map(([k, t]) => `<a href="#${at(k)}"${k === cur ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`; };
 export const board = (rows, o = {}) => `<ol class="board">${rows.map((r, i) => `<li><span class="rk r${r.rank ?? i + 1}">${r.rank ?? i + 1}</span>${r.label || mgr(r.m, 24)}<span class="c">${r.ctx || ""}</span><b>${r.v}</b></li>`).join("")}</ol>`;
 export const opt = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur) ? " selected" : ""}>${esc(t)}</option>`).join("");
 

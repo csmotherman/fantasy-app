@@ -29,3 +29,27 @@ All new calculations use the shared engine; data files and official records are 
 5. Extend What If with schedule replacement restrictions, alternate playoff qualification rules and exact exhaustive schedules when feasible. Keep hypothetical results separate from the official archive.
 6. Add real-device responsive checks and keyboard/accessibility regression tests; keep table horizontal scroll localized and avoid repeated navigation at narrower widths.
 7. Maintain automated data checks after every import and test bracket completion and multi-week matchups before adding any new historical metrics.
+
+# Organization audit, 22 December 2026
+
+## What was wrong
+- Phones and computers had different menus: seven destinations on a computer, five on a phone. The Hall of Fame wasn't in the phone bar or on Explore.
+- Nine of 28 ordinary searches found nothing ("2025 draft", "record book", "who is the best"), and "hall of fame" didn't find the Hall of Fame.
+- The same subject lived in several places under different names: trophies in three, champions in two Hall of Fame views, luck in two, career rankings in two unlinked sections.
+- On a phone, up to 8 of 11 tabs sat off the edge of the screen.
+
+## The rule now
+`src/map.js` is the only list of pages. The menus, section links, All pages, and search are all built from it, and `tests/map.test.js` fails if a page is missing from it.
+
+- **Seasons:** All seasons, Luck, What If?, League trends
+- **Managers:** All managers, Rivalries, Compare, Trophy cabinets
+- **Hall of Fame:** Titles and awards, GOAT Debate, All-time rankings, Dynasties, Triple Crown
+- **Records:** Record Book, Record Watch, Milestones, Stat Finder
+
+Every page shows its section's links at the top. On phones, tabs are one dropdown that shows every choice.
+
+## Merged or renamed (old links redirect)
+- Championship history is now under the champions timeline; award definitions are under Statistical honors.
+- The old Trophy cabinets tab and Personal Hall of Fame are one page, Trophy cabinets.
+- Unluckiness Index and Luck and schedule are two tabs of Luck.
+- Removed from home: the Scoring leader panel. Points are in the standings beside it.
