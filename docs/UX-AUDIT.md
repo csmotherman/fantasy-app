@@ -53,3 +53,11 @@ Every page shows its section's links at the top. On phones, tabs are one dropdow
 - The old Trophy cabinets tab and Personal Hall of Fame are one page, Trophy cabinets.
 - Unluckiness Index and Luck and schedule are two tabs of Luck.
 - Removed from home: the Scoring leader panel. Points are in the standings beside it.
+
+### Organization follow-up
+- Dashboard prioritizes active matchups and standings, links directly to standings / weekly results or playoffs, and shows a single compact archive navigation area.
+- Trophy Room defaults to one season ledger; history timeline is a separate view. Regular-season awards appear as soon as earned, with unfinished podiums pending. Award winners can be filtered by year, manager and category; linked manager cabinets group years by award.
+- Manager profiles use five groups; Legacy, balanced GOAT and Elo remain explicitly distinct measures.
+- Search is a testable module with manager-specific intent, exact week and season routes, grouped results with supporting values, and both meanings of playoff streak. Unknown words no longer silently disappear.
+- The scenario simulator shows before/after rank and score and weighted category changes. The official data and ranking methodology are not modified.
+- Tests crawl generated links, exercise every valid current playoff winner combination, and validate the league. Browser smoke QA covers seven widths in Chromium and WebKit, including sticky identity columns, sharing images and search result navigation. Run it with `python scripts/browser_smoke.py --browser chromium` after installing Playwright and its browser.

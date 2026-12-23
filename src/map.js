@@ -13,7 +13,7 @@ export const SECTIONS = [
     ["compare", "Compare", "Two to four careers side by side.", "comparison side by side managers versus"],
     ["personal", "Trophy cabinets", "Everyone's trophies and league records held.", "personal hall of fame trophies trophy case awards cabinet achievements honors"]] },
   { id: "hall", name: "Hall of Fame", about: "Champions, and who's the greatest", pages: [
-    ["hall", "Titles and awards", "Every champion, plus trophies and awards by season.", "hall of fame champion championships championship history winners titles trophies trophy leaderboard awards honors runner up third"],
+    ["hall", "Trophy Room", "Every champion, plus trophies and awards by season.", "hall of fame champion championships championship history winners titles trophies trophy leaderboard awards honors runner up third"],
     ["goat", "GOAT Debate", "Rank careers by what you think matters most.", "greatest best ever manager goat ranking who is number one legacy"],
     ["analytics/rankings", "All-time rankings", "Legacy score, performance and strength rating.", "ranking best manager legacy points elo rating power leaderboard all time greatest worst"],
     ["dynasty", "Dynasties", "The best three- and five-season runs.", "dynasty tracker peak era dominance"],

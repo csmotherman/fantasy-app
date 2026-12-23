@@ -5,7 +5,7 @@ import { buildRecords, CATS } from "./records.js";
 import { pages } from "./pages.js";
 import { SECTIONS, HELP, ALL, locate } from "./map.js";
 import * as I from "./insights.js";
-import { GUIDE } from "./guide.js";
+import { createSearch, groupSearch } from "./search.js";
 import { setEngine, wireTables, clearTables, mountCharts, exportChartModel, card, esc, name, when, F } from "./ui.js";
 
 import { renderVisualImage, visualShareTarget, exportFilename } from "./share.js";
@@ -32,11 +32,12 @@ async function start() {
 }
 
 function route(moved) {
-  let h = decodeURIComponent(location.hash.slice(1)) || "home"; const old = OLD.find(([r]) => r.test(h)); if (old) { h = h.replace(...old); history.replaceState(null, "", "#" + h); }
-  const [path, query = ""] = h.split("?"), [page, a, b] = path.split("/"), q = new URLSearchParams(query); let html = null, err = false;
+  const raw=location.hash.slice(1)||"home", split=raw.indexOf("?"); let path=split<0?raw:raw.slice(0,split); const query=split<0?"":raw.slice(split+1); try{path=decodeURIComponent(path)}catch{} const old=OLD.find(([r])=>r.test(path)); if(old){path=path.replace(...old);history.replaceState(null,"","#"+path+(query?"?"+query:""));}
+  const [page, a, b] = path.split("/"), q = new URLSearchParams(query); let html = null, err = false;
   clearTables(); ro?.disconnect(); $("#tip").hidden = true;
   try { html = P[page] ? P[page](a, b, q) : null; } catch (e) { console.error(e); err = true; }
-  const at = locate(path), strip = at.section && html ? `<nav class="strip" aria-label="${at.section.name} pages">${at.section.pages.map(([k, t]) => `<a href="#${k}"${k === at.item ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>` : "";
+  const at=locate(path), section=at.section;
+  const strip=section&&html?(path===section.id?`<nav class="strip" aria-label="${section.name} pages">${section.pages.map(([k,t])=>`<a href="#${k}"${k===at.item?' aria-current="page"':""}>${t}</a>`).join("")}</nav>`:`<nav class="section-context" aria-label="Section navigation"><a href="#${section.id}">‹ ${section.name}</a><label><span class="sr-only">Switch ${section.name} page</span><select data-jump aria-label="Switch ${section.name} page">${section.pages.map(([k,t])=>`<option value="${k}"${k===at.item?" selected":""}>${t}</option>`).join("")}</select></label></nav>`):"";
   main.innerHTML = html != null ? strip + html : `<div class="na"><strong>${err ? "Something went wrong on this page" : "That page doesn't exist"}</strong><p>${err ? "The rest of the site still works." : "The link may be old, or the name may have changed."}</p><a class="btn" href="#home">Go home</a></div>`;
   const mark = (s, on) => document.querySelectorAll(s).forEach(x => on(x.hash.slice(1)) ? x.setAttribute("aria-current", "page") : x.removeAttribute("aria-current"));
   mark("#nav a,#tabs a", k => k === (at.section?.id || page)); mark("#sheet nav a", k => k === at.item);
@@ -65,33 +66,12 @@ async function preview(file) {
 }
 
 /* ---------- Search ---------- */
-let index; const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-const SKIP = new Set("vs and against the a an of in is was were are who whos what whats which how do does did for to my our has have had s season league page all time ever".split(" "));
-const SAME = { blowouts: "blowout", brackets: "bracket", rival: "rivalry" };
-function buildIndex() {
-  const cut = t => norm(t).split(/[^a-z0-9@]+/).filter(Boolean), add = (t, k, s, h, w, also = "") => { const own = cut(t), n = [...own, ...cut(also)]; return { t, k, h, w, n, len: own.length, all: [...n, ...cut(s)] }; };
-  const recent = y => (y - E.seasons[0].year) / 10, draft = y => E.L.draft?.some(d => d.s === y);
-  return [
-    ...ALL.map(([h, t, d, k]) => add(t, SECTIONS.find(s => s.pages.some(p => p[0] === h))?.name || "Help", d, h, SECTIONS.some(s => s.id === h) ? 7.3 : 7, k)),
-    ...E.managers.filter(m => E.career(m.id).seasons).flatMap(m => [add(m.name, "Manager", m.teamNames.join(" "), "managers/" + m.slug, 6.5), ...[["trophies", "trophies", "awards cabinet titles"], ["games", "game log", "matchups results every game"], ["stats", "stats", "performance statistics"], ["playoffs", "playoffs", "postseason"], ["seasons", "season history", "years finishes"], ["records", "records and personal bests", "best"], ["draft", "draft picks", "drafted players"]].map(([k, t, s]) => add(`${m.name} ${t}`, "Manager", s, `managers/${m.slug}/${k}`, 3))]),
-    ...E.seasons.flatMap(({ year: y }) => [add(y + " season", "Season", "recap champion " + (E.podium.get(y)?.map(name).join(" ") || ""), "seasons/" + y, 5 + recent(y)), ...[["standings", "standings", "table seeds final place last"], ["bracket", "playoffs", "bracket championship semifinals final"], ["weeks", "weekly results", "scores week"], ...(draft(y) ? [["draft", "draft", "draft board picks players"]] : [])].map(([k, t, s]) => add(`${y} ${t}`, "Season", s, `seasons/${y}/${k}`, 4 + recent(y)))]),
-    ...R.filter(r => r.available).map(r => add(r.title, "Records, " + CATS.find(c => c[0] === r.cat)[1].toLowerCase().replace("hall of shame", "Hall of Shame"), r.desc + " " + r.holders.map(x => name(x.m)).join(" "), "records/" + r.id, 4)),
-    ...E.managers.flatMap((m, i, l) => l.slice(i + 1).filter(o => E.h2h(m.id, o.id).n).map(o => add(`${m.name} vs ${o.name}`, "Rivalry", "rivalry head to head", `rivalries/${m.slug}/${o.slug}`, 5))),
-    ...E.awards.filter(x => E.AWARDS[x.type].major).map(x => add(`${E.AWARDS[x.type].short}, ${x.s}: ${name(x.m)}`, "Award", E.AWARDS[x.type].name, "seasons/" + x.s, 2)),
-    ...GUIDE(E).map(g => add(g.t, "Stats guide", "", "guide/" + g.id, 3)),
-    ...E.games.map(g => add(`${name(g.a)} against ${name(g.b)}`, when(g), `${g.s} week ${g.p} ${g.round || ""} game matchup`, "matchups/" + g.id, 0))];
-}
-function results(q) {
-  index ||= buildIndex(); let ws = norm(q).split(/[^a-z0-9@]+/).filter(Boolean); const keep = ws.filter(w => !SKIP.has(w)); if (keep.length) ws = keep; if (!ws.length) return [];
-  const forms = ws.map(w => [w, w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w, SAME[w] || w]), hit = (l, f) => l.some(x => f.some(w => x.startsWith(w)));
-  const scored = index.map(x => { let got = 0, top = 0; for (const f of forms) if (hit(x.all, f)) { got++; if (hit(x.n, f)) top++; } return { x, got, v: got * 100 + top * 4 + x.w - x.len * .1 }; }).filter(o => o.got);
-  const most = Math.max(0, ...scored.map(o => o.got)); return scored.filter(o => o.got === most).sort((a, b) => b.v - a.v).slice(0, 14).map(o => o.x);
-}
+let search;
 const find = $("#find"), fi = $("#findIn"), fo = $("#findOut");
-const row = (x, on) => `<li><a href="#${x.h}"${on ? ' class="on"' : ""}><span>${esc(x.t)}</span><small>${esc(x.k)}</small></a></li>`;
-const START = () => `<li class="dim">Try a name, two names, a year or a record.</li>` + [["seasons/" + E.currentYear, E.currentYear + " season", "Season"], ["hall", "Titles and awards", "Hall of Fame"], ["goat", "GOAT Debate", "Hall of Fame"], ["rivalries", "Rivalries", "Managers"], ["records", "Record Book", "Records"]].map(([h, t, k]) => row({ h, t, k })).join("");
+const row = (x, on) => `<li><a href="#${esc(x.h)}"${on ? ' class="on"' : ""}><span><strong>${esc(x.t)}</strong>${x.detail?`<small class="find-detail">${esc(x.detail)}</small>`:""}</span><small>${esc(x.k)}</small></a></li>`;
+const START = () => `<li class="dim">Try a name, two names, a year or a record.</li>` + [["seasons/" + E.currentYear, E.currentYear + " season", "Season"], ["hall", "Trophy Room", "Hall of Fame"], ["goat", "GOAT Debate", "Hall of Fame"], ["rivalries", "Rivalries", "Managers"], ["records", "Record Book", "Records"]].map(([h, t, k]) => row({ h, t, k })).join("");
 const openFind = () => { if (!E) return; find.showModal(); fi.value = ""; fi.focus(); fo.innerHTML = START(); };
-fi.addEventListener("input", () => { const l = results(fi.value); fo.innerHTML = l.map((x, i) => row(x, !i)).join("") || (fi.value.trim() ? `<li class="dim">Nothing found. Try fewer words, or <a href="#explore">see all pages</a>.</li>` : START()); });
+fi.addEventListener("input", () => { search ||= createSearch(E,R); const {items}=search(fi.value); let first=true; fo.innerHTML=groupSearch(items).map(([k,l])=>`<li class="find-group">${esc(k)}</li>`+l.map(x=>{const html=row(x,first);first=false;return html;}).join("")).join("") || (fi.value.trim() ? `<li class="dim">No exact matches. Try fewer words, or <a href="#explore">see all pages</a>.</li>` : START()); });
 fi.addEventListener("keydown", e => { const l = [...fo.querySelectorAll("a")], i = l.findIndex(a => a.classList.contains("on")); if (e.key === "Enter") { e.preventDefault(); l[Math.max(0, i)]?.click(); } if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = l[(i + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length]; l[i]?.classList.remove("on"); n?.classList.add("on"); n?.scrollIntoView({ block: "nearest" }); } });
 fo.addEventListener("click", e => { if (e.target.closest("a")) find.close(); });
 addEventListener("keydown", e => { if (e.key === "/" && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && !document.querySelector("dialog[open]")) { e.preventDefault(); openFind(); } });

@@ -1,0 +1,48 @@
+name: Archive UX checks
+on:
+  push:
+    paths:
+      - "src/**"
+      - "styles.css"
+      - "index.html"
+      - "data/league.json"
+      - "tests/**"
+      - "scripts/browser_smoke.py"
+      - ".github/workflows/ux-check.yml"
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm test
+      - run: npm run validate
+  mobile-ux:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps ${{ matrix.browser }}
+      - run: python scripts/browser_smoke.py --browser ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: archive-${{ matrix.browser }}-mobile
+          path: browser-artifacts/
+          if-no-files-found: ignore
