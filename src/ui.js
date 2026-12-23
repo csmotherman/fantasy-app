@@ -46,22 +46,46 @@ export function table(id, cols, rows, o = {}) {
   const p = prefs[id] || {}, st = { id, cols, rows, o, sort: cols.some(c => c.k === p.sort) ? p.sort : o.sort || null, dir: p.dir || o.dir || -1, page: 0, q: "", hidden: new Set(p.hidden || cols.filter(c => c.off).map(c => c.k)) };
   if (!cols.some(c => c.k === p.sort)) st.dir = o.dir || -1; store.set(id, st); return `<div class="tbl" data-t="${id}">${draw(st)}</div>`;
 }
+// Match the compact navigation breakpoint, including landscape phones and tablets.
+const mobileTables = typeof matchMedia === "function" ? matchMedia("(max-width: 1079px)") : null;
+// Put the identity column first on narrow screens, even when rank, date or draft
+// pick precedes it on desktop. Keep the identity visible if columns were hidden.
+export function visibleTableColumns(cols, hidden = new Set(), mobile = false) {
+  const visible = cols.filter(c => !hidden.has(c.k));
+  if (!mobile) return visible;
+  const identity = cols.find(c => c.k === "m" || c.l === "Manager")
+    || cols.find(c => c.l === "Opponent")
+    || cols.find(c => c.l === "Champion")
+    || cols.find(c => c.k === "player")
+    || visible[0] || cols[0];
+  return identity ? [identity, ...visible.filter(c => c !== identity)] : visible;
+}
 const val = (c, r) => c.v ? c.v(r) : r[c.k];
 function pick(st) {
   let rows = st.rows; if (st.q) { const q = st.q.toLowerCase(); rows = rows.filter(r => (st.o.text ? st.o.text(r) : "").toLowerCase().includes(q)); }
   const c = st.cols.find(c => c.k === st.sort); if (c) rows = [...rows].sort((a, b) => { const x = val(c, a), y = val(c, b); if (x == null) return y == null ? 0 : 1; if (y == null) return -1; return st.dir * (typeof x === "string" ? x.localeCompare(y) : x - y); }); return rows;
 }
 function draw(st) {
-  const { cols, o } = st, rows = pick(st), size = o.size || 25, pages = Math.ceil(rows.length / size), cs = cols.filter(c => !st.hidden.has(c.k)), show = rows.slice(st.page * size, (st.page + 1) * size), tools = [];
+  const { cols, o } = st, rows = pick(st), size = o.size || 25, pages = Math.ceil(rows.length / size), mobile = mobileTables?.matches ?? false, cs = visibleTableColumns(cols, st.hidden, mobile), show = rows.slice(st.page * size, (st.page + 1) * size), tools = [];
   if (o.text && st.rows.length > 8) tools.push(`<input type="search" id="q-${st.id}" data-q placeholder="${o.find || "Filter by name"}" aria-label="${o.find || "Filter by name"}" value="${esc(st.q)}">`);
-  if (cols.length > 7) tools.push(`<details class="cols"><summary>Columns</summary><div>${cols.slice(1).map(c => `<label><input type="checkbox" data-col="${c.k}"${st.hidden.has(c.k) ? "" : " checked"}> ${c.l}</label>`).join("")}</div></details>`);
+  if (cols.length > 7) tools.push(`<details class="cols"><summary>Columns</summary><div>${cols.slice(1).filter(c => !mobile || c !== cs[0]).map(c => `<label><input type="checkbox" data-col="${c.k}"${st.hidden.has(c.k) ? "" : " checked"}> ${c.l}</label>`).join("")}</div></details>`);
   if (o.csv !== false) tools.push(`<button type="button" class="quiet" data-csv>Copy as CSV</button>`);
   const txt = new Set(cs.filter(c => st.rows.length > 0 && typeof val(c, st.rows.find(r => val(c, r) != null) || st.rows[0]) === "string").map(c => c.k)), al = c => txt.has(c.k) ? ' class="l"' : "";
-  return `${tools.length ? `<div class="tt">${tools.join("")}</div>` : ""}<div class="scroll" tabindex="0" role="region" aria-label="${esc(o.label || "Table")}"><table><thead><tr>${cs.map(c => `<th scope="col"${al(c)}${st.sort === c.k ? ` aria-sort="${st.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-s="${c.k}"${c.d ? ` title="${esc(c.d)}"` : ""}>${c.l}</button></th>`).join("")}</tr></thead><tbody>${show.map(r => `<tr${o.cls ? ` class="${o.cls(r)}"` : ""}>${cs.map((c, i) => i ? `<td${al(c)}>${c.h ? c.h(r) : F.i(val(c, r))}</td>` : `<th scope="row">${c.h ? c.h(r) : esc(val(c, r))}</th>`).join("")}</tr>`).join("") || `<tr><td class="none" colspan="${cs.length}">Nothing matches.</td></tr>`}</tbody></table></div>${pages > 1 ? `<div class="pg"><button type="button" data-p="-1"${st.page ? "" : " disabled"}>Previous</button><span>${st.page * size + 1} to ${Math.min(rows.length, (st.page + 1) * size)} of ${rows.length}</span><button type="button" data-p="1"${st.page + 1 < pages ? "" : " disabled"}>Next</button></div>` : ""}`;
+  return `${tools.length ? `<div class="tt">${tools.join("")}</div>` : ""}<div class="scroll" tabindex="0" role="region" aria-label="${esc(o.label || "Table")}"><table class="data-table"><thead><tr>${cs.map(c => `<th scope="col"${al(c)}${st.sort === c.k ? ` aria-sort="${st.dir > 0 ? "ascending" : "descending"}"` : ""}><button type="button" data-s="${c.k}"${c.d ? ` title="${esc(c.d)}"` : ""}>${c.l}</button></th>`).join("")}</tr></thead><tbody>${show.map(r => `<tr${o.cls ? ` class="${o.cls(r)}"` : ""}>${cs.map((c, i) => i ? `<td${al(c)}>${c.h ? c.h(r) : F.i(val(c, r))}</td>` : `<th scope="row">${c.h ? c.h(r) : esc(val(c, r))}</th>`).join("")}</tr>`).join("") || `<tr><td class="none" colspan="${cs.length}">Nothing matches.</td></tr>`}</tbody></table></div>${pages > 1 ? `<div class="pg"><button type="button" data-p="-1"${st.page ? "" : " disabled"}>Previous</button><span>${st.page * size + 1} to ${Math.min(rows.length, (st.page + 1) * size)} of ${rows.length}</span><button type="button" data-p="1"${st.page + 1 < pages ? "" : " disabled"}>Next</button></div>` : ""}`;
 }
 const redraw = (box, st, focus) => { const x = box.querySelector(".scroll").scrollLeft, open = box.querySelector(".cols")?.open; box.innerHTML = draw(st); box.querySelector(".scroll").scrollLeft = x; if (open) box.querySelector(".cols").open = true; if (focus) box.querySelector(focus)?.focus({ preventScroll: true }); };
 const strip = h => { const d = document.createElement("div"); d.innerHTML = h; d.querySelectorAll(".av,svg").forEach(e => e.remove()); return d.textContent.trim().replace(/\u2212/g, "-"); };
 export function wireTables(root, toast) {
+  // On orientation changes, re-render just the tables. Sorting, filtering,
+  // pagination and saved column preferences remain in the existing state.
+  mobileTables?.addEventListener("change", () => {
+    root.querySelectorAll(".tbl[data-t]").forEach(box => {
+      const st = store.get(box.dataset.t);
+      if (!st) return;
+      redraw(box, st);
+      box.querySelector(".scroll").scrollLeft = 0;
+    });
+  });
   const at = e => { const box = e.target.closest?.(".tbl"); return box && store.has(box.dataset.t) ? [box, store.get(box.dataset.t)] : []; };
   root.addEventListener("click", async e => { const [box, st] = at(e), b = e.target.closest("button"); if (!st || !b) return;
     if (b.dataset.s) { const k = b.dataset.s, c = st.cols.find(c => c.k === k); if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = c.asc ? 1 : -1; } st.page = 0; prefs[st.id] = { ...prefs[st.id], sort: st.sort, dir: st.dir }; keep(); redraw(box, st, `[data-s="${k}"]`); }

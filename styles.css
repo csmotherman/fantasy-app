@@ -138,3 +138,54 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--s1);colo
 .custom-weights input{width:100%;min-width:0}
 @media(max-width:680px){.home-tools .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-feature{padding:16px}.custom-weights{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.home-tools .feature-grid{grid-template-columns:1fr}}
+
+/* Mobile tables: the manager (or other row identity) remains visible.
+   Scrolling is contained in the table; opaque pinned header and body cells
+   sit above every moving column, including the heatmap's colored cells. */
+@media (max-width:1079px) {
+  .scroll {
+    position:relative;
+    isolation:isolate;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    margin-inline:0;
+    padding-inline:0;
+    overflow-x:auto;
+    overscroll-behavior-inline:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .scroll>table:not(.vs)>thead>tr>th:first-child,
+  .scroll>table:not(.vs)>tbody>tr>th:first-child {
+    position:sticky;
+    left:0;
+    background:var(--s1);
+    box-shadow:inset -1px 0 var(--line),5px 0 8px -6px #000c;
+    text-align:left;
+    white-space:normal;
+    max-width:min(42vw,180px);
+    overflow-wrap:anywhere;
+  }
+  .scroll>table:not(.vs)>thead>tr>th:first-child {z-index:3}
+  .scroll>table:not(.vs)>tbody>tr>th:first-child {z-index:2}
+  .scroll>table:not(.vs)>tbody>tr:hover>th:first-child {background:var(--s2)}
+  .scroll>table:not(.vs)>tbody>tr>th:first-child .mg {
+    max-width:min(39vw,156px);
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+  .scroll>table:not(.vs)>tbody>tr>th:first-child .mg span:last-child {
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .scroll>table:not(.vs)>thead>tr>th:first-child button {
+    white-space:normal;
+    text-align:left;
+  }
+  .scroll>table.heat>thead>tr>th:first-child,
+  .scroll>table.heat>tbody>tr>th:first-child {
+    /* Keep the divider solid across heatmap border spacing. */
+    box-shadow:0 0 0 2px var(--s1),3px 0 var(--s1),4px 0 var(--line),7px 0 8px -6px #000c;
+  }
+  .scroll>table.vs {min-width:280px}
+}
