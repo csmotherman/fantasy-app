@@ -59,3 +59,11 @@ The same update job runs `scripts/fetch_moves.py` after the scores and writes `d
 - A season is saved only if its number of trades matches ESPN's own count.
 - Offers that were declined, cancelled or never answered are not saved, and neither are cookies or ESPN account IDs.
 - If this step fails, the scores still update and the saved trades stay as they were.
+
+## Live updates
+
+Opening or refreshing the site asks ESPN for the latest. The saved files in `data/` show first; then `/api/live` (a Vercel function, `api/live.py`) fetches every unfinished season and the page updates itself. Answers are shared for 60 seconds. If ESPN is down, or the new numbers don't add up, the saved copy stays on screen and the page says so.
+
+**One-time setup:** in Vercel, open the project's Settings, then Environment Variables, and add `ESPN_S2` and `SWID` for Production and Preview. Then redeploy. When the cookies expire, replace the values and redeploy.
+
+The Tuesday GitHub job is now only a backup that refreshes the saved copy. The site doesn't depend on it.

@@ -51,7 +51,7 @@ def get_season(league_id, year, cookies):
             if isinstance(d, dict) and d.get("teams"):
                 return d
         except RuntimeError as e:
-            error = e
+            error = error or e         # the first answer says why; the second address is only a fallback
     raise error or RuntimeError("no teams returned")
 
 

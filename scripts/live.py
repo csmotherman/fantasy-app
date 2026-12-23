@@ -44,7 +44,9 @@ def league():
     year = L.get(L.API, {})["currentSeasonId"]
     try:
         now = L.get_season(league_id(), year, jar)
-    except RuntimeError:               # not renewed yet this year
+    except RuntimeError as e:          # not renewed yet this year
+        if "404" not in str(e):
+            raise
         year -= 1
         now = L.get_season(league_id(), year, jar)
     years = {s["year"] for s in old["seasons"] if s["status"] != "complete"} | {year}
