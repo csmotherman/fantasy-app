@@ -13,7 +13,7 @@ export function createSearch(E,R){
   const add=(t,k,h,aliases="",detail="",weight=0)=>{const primary=words(t), tags=words(aliases);entries.push({t,k,h,detail,primary,tags,full:[...primary,...tags,...words(detail)],weight});};
   for(const [h,t,d,tags] of ALL) add(t,"Features",h,tags,d,SECTIONS.some(s=>s.id===h)?8:7);
   const managers=E.managers.filter(m=>E.career(m.id).seasons);
-  const profiles=[["trophies","trophies","championship championships champion rings title titles awards cabinet personal hall of fame scoring titles runner up third podium honors"],["games","game log","games matchups results every game"],["stats","career statistics","stats performance wins record winning percentage scoring points per game"],["analytics","performance charts","elo rating performance charts trends"],["playoffs","playoffs","postseason playoff bracket elimination playoff trips"],["seasons","season history","years finishes season career"],["records","personal bests","records best highs streak longest"],["rivalries","rivalries","head to head rivals"],["draft","draft picks","drafted players"]];
+  const profiles=[["trophies","trophies","championship championships champion rings title titles awards cabinet personal hall of fame scoring titles runner up third podium honors"],["games","game log","games matchups results every game"],["stats","career statistics","stats performance wins record winning percentage scoring points per game"],["analytics","performance charts","elo rating performance charts trends"],["playoffs","playoffs","postseason playoff bracket elimination playoff trips"],["seasons","season history","years finishes season career"],["records","personal bests","records best highs streak longest"],["rivalries","rivalries","head to head rivals"],["draft","draft picks","drafted players"],["moves","trades and pickups","trade waiver waivers free agent transactions adds"]];
   for(const m of managers){
     const c=E.career(m.id),h="managers/"+m.slug;
     add(m.name,"Managers",h,m.teamNames.join(" "),c.titles+" championships · "+c.w+"-"+c.l+" regular-season record",6);
@@ -21,7 +21,7 @@ export function createSearch(E,R){
   }
   for(const {year:y} of E.seasons){
     add(y+" season","Seasons","seasons/"+y,"year recap history champion",E.podium.get(y)?.map(name).join(", ")||"In progress",6);
-    for(const [id,t,tags] of [["standings","standings","table seeds ranks final place"],["bracket","playoffs","bracket championship semifinals final"],["weeks","weekly results","scores weeks games"],["analytics","analytics","charts schedule luck"],...(E.L.draft?.some(d=>d.s===y)?[["draft","draft","draft board picks players"]]:[])])add(y+" "+t,"Seasons","seasons/"+y+"/"+id,tags,"",5);
+    for(const [id,t,tags] of [["standings","standings","table seeds ranks final place"],["bracket","playoffs","bracket championship semifinals final"],["weeks","weekly results","scores weeks games"],["analytics","analytics","charts schedule luck"],...(E.L.draft?.some(d=>d.s===y)?[["draft","draft","draft board picks players"]]:[]),["moves","trades and pickups","trade waiver waivers free agent transactions adds"]])add(y+" "+t,"Seasons","seasons/"+y+"/"+id,tags,"",5);
     for(const w of new Set(E.reg.filter(x=>x.s===y).map(x=>x.p)))add(y+" week "+w,"Seasons","seasons/"+y+"/weeks?w="+w,"scores weekly results matchups","",8);
   }
   for(const r of R.filter(r=>r.available)){

@@ -346,3 +346,11 @@ button.visual-share-icon:hover,button.visual-share-icon:focus-visible{color:var(
   .scroll>table:not(.vs)>tbody>tr>th:first-child .mg span:last-child{min-width:0;white-space:normal;word-break:normal;overflow-wrap:normal}
 }
 @media(max-width:350px){#tabs a{font-size:10px}#brand{font-size:17px}.home-tools .feature-grid{grid-template-columns:minmax(0,1fr)}.goat-weights .bars>li{grid-template-columns:90px minmax(0,1fr) 40px}.bar{padding-inline:12px}}
+
+/* Trades */
+.trades{display:grid;gap:10px}.trade{background:var(--s2);border-radius:6px;padding:12px}.trade-when{color:var(--soft);font-size:14px;margin-bottom:6px}
+.trade-sides{display:grid;gap:14px}.trade-sides>div{display:flex;flex-direction:column;min-width:0}.trade-who{font-weight:600;margin-bottom:4px}.trade-who>span{color:var(--soft);font-weight:400}
+.trade-sides li,.trade-sum{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.trade-sides li span{min-width:0;overflow-wrap:anywhere}.trade-sides b{font:700 18px/1.4 var(--fig);flex:none}
+.trade-sum{margin-top:auto;border-top:1px solid var(--line);padding-top:6px;color:var(--soft)}.trade-sum.won,.trade-sum.won b{color:var(--gold)}.trades+.row{margin-top:12px}
+@media(min-width:560px){.trade-sides{grid-template-columns:1fr 1fr;gap:24px}}
+.flip{white-space:nowrap}

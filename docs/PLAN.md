@@ -25,7 +25,6 @@ Game logs, matchup pages, brackets, weekly results, all-play, luck, schedule str
 
 | Feature | What it needs |
 |---|---|
-| Lineup efficiency, bench points, best players | Weekly rosters with player scores for each season |
-| Draft value, steals and busts | Season points for every drafted player |
-| Trades, waivers, FAAB | ESPN transaction history, which may not exist for older seasons |
+| Lineup efficiency, bench points, best players | Loaded since (`data/moves.json` has weekly rosters with scores). Not built yet |
+| Draft value, steals and busts | Points for drafted players are in `data/moves.json` for the weeks they were rostered. Not built yet |
 | Projection error, comebacks | Projections or in-game scores saved at the time. ESPN doesn't provide these afterwards |

@@ -15,7 +15,7 @@ ROUTES = [
     ("home", None), ("seasons", "Seasons"), ("managers", "Managers"),
     ("hall", "Trophy Room"), ("hall/seasons", "Trophy Room"),
     ("goat", "GOAT Debate"), ("records", "Record Book"),
-    ("finder", "Stat Finder"), ("managers/carter-s", "Carter S."),
+    ("finder", "Stat Finder"), ("moves", "Trades and pickups"), ("moves/managers", "Trades and pickups"), ("managers/carter-s", "Carter S."),
 ]
 WIDTHS = [320, 375, 390, 430, 768, 1024, 1440]
 

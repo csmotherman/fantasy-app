@@ -50,3 +50,12 @@ Only people who can push to this repository can publish data. There's no admin l
 | `docs/PLAN.md` | Audit, plan and what's left |
 
 Pushing to `main` deploys to Vercel.
+
+## Trades and pickups
+
+The same update job runs `scripts/fetch_moves.py` after the scores and writes `data/moves.json`: completed trades, completed pickups, and every weekly roster with player scores. It uses the same `ESPN_S2` and `SWID` secrets.
+
+- Finished seasons are fetched once and then skipped. Use `python scripts/fetch_moves.py --all` to fetch them again.
+- A season is saved only if its number of trades matches ESPN's own count.
+- Offers that were declined, cancelled or never answered are not saved, and neither are cookies or ESPN account IDs.
+- If this step fails, the scores still update and the saved trades stay as they were.

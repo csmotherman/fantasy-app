@@ -8,9 +8,8 @@ What is saved: completed trades, completed pickups, and who was on each roster e
 What is never saved: cookies, ESPN account IDs, and offers that were declined, cancelled or never answered.
 A season that fails to load keeps the data it already had.
 
-ESPN lists the players only for trades the cookie's owner was part of. The rest come from its player cards,
-and if a trade isn't there either, from which players changed rosters that week, when only one answer fits.
-Every trade says where its players came from: "espn", "card", "roster", or no source when they aren't known.
+ESPN lists the players only for trades the cookie's owner was part of. The rest come from its player
+cards. Every trade says where its players came from: "espn", "card", or no source when ESPN doesn't list them.
 """
 import collections, datetime, json, os, pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -68,8 +67,8 @@ def completed_trades(txs):
         done = [t for t in g if t.get("executionType") == "PROCESS" and t.get("status") == "EXECUTED"]
         said = next((t for t in g if t.get("executionType") == "EXECUTE"), g[0])
         found = next((legs(t) for t in done + g if legs(t)), None) or legs(by_id.get(ref, {}))
-        weeks = [t.get("scoringPeriodId") or 0 for t in g] + [t.get("scoringPeriodId") or 0 for t in txs if t.get("type") == "TRADE_UPHOLD" and t.get("relatedTransactionId") == ref]
-        out.append({"id": ref[:8], "ref": ref, "team": said["teamId"], "w": max(weeks), "w0": min(weeks), "at": max([when(t) for t in g] + [upheld.get(ref, 0)]), "legs": found or set(), "src": "espn" if found else None})
+        weeks = [t.get("scoringPeriodId") or 0 for t in g + [t for t in txs if t.get("type") == "TRADE_UPHOLD" and t.get("relatedTransactionId") == ref]]
+        out.append({"id": ref[:8], "ref": ref, "team": said["teamId"], "w": max(weeks), "at": max([when(t) for t in g] + [upheld.get(ref, 0)]), "legs": found or set(), "src": "espn" if found else None})
     return sorted(out, key=lambda t: t["at"])
 
 
@@ -84,35 +83,7 @@ def card_legs(cards):
     return best
 
 
-def from_rosters(trades, rosters, adds):
-    """Fill the trades nobody lists, using players who changed teams without a pickup. Only when one answer fits."""
-    explained = {(k, p, a, b) for t in trades for p, a, b in t["legs"] for k in range(max(0, t.get("w0", t["w"])), t["w"] + 3)}
-    swaps = collections.defaultdict(set)
-    for k in sorted(rosters):
-        for p, a in rosters.get(k - 1, {}).items():
-            b = rosters[k].get(p)
-            if b and b != a and not any(w in (k - 1, k) and to == b for w, to in adds.get(p, [])) and (k, p, a, b) not in explained:
-                swaps[(k, frozenset((a, b)))].add((p, a, b))
-    swaps = {s: v for s, v in swaps.items() if len({a for _, a, _ in v}) == 2}          # something went each way
-    todo = [t for t in trades if not t["legs"]]
-    fits = {id(t): {s for s in swaps if t["team"] in s[1] and t.get("w0", t["w"]) <= s[0] <= t["w"] + 1} for t in todo}
-    moved = True
-    while moved:
-        moved = False
-        for t in todo:
-            if t["legs"]:
-                continue
-            mine = fits[id(t)]
-            only = [s for s in mine if not any(s in fits[id(o)] for o in todo if o is not t and not o["legs"])]
-            pick = next(iter(mine)) if len(mine) == 1 and only else only[0] if len(only) == 1 else None
-            if pick:
-                t["legs"], t["src"], moved = set(swaps[pick]), "roster", True
-                for o in todo:
-                    fits[id(o)].discard(pick)
-    return trades
-
-
-def read_season(year, get, names, owner, draft_rosters=None):
+def read_season(year, get, names, owner):
     """get(view, filter, **params) returns ESPN's answer; owner maps team ids to manager ids."""
     info = get(["mTeam", "mSettings", "mStatus"])
     status = info.get("status") or {}
@@ -135,16 +106,13 @@ def read_season(year, get, names, owner, draft_rosters=None):
                         rosters[week][p] = s["teamId"]
                         lineups[owner[s["teamId"]]].setdefault(week, []).extend([p, 0 if e.get("lineupSlotId") in BENCH else 1, round(pool.get("appliedStatTotal") or 0, 2)])
     txs = list(txs.values())
-    picks = (get(["mDraftDetail"]).get("draftDetail") or {}).get("picks") or []
-    rosters[0] = {q["playerId"]: q["teamId"] for q in picks if q.get("playerId")} or draft_rosters or {}
 
-    adds, pickups = [], collections.defaultdict(list)
+    adds = []
     for t in sorted(txs, key=when):
         if t.get("type") in ("FREEAGENT", "WAIVER") and t.get("status") == "EXECUTED":
             for i in t.get("items") or []:
                 if i.get("type") == "ADD" and i.get("toTeamId") in owner:
                     adds.append([t.get("scoringPeriodId") or 0, day(when(t)), owner[i["toTeamId"]], i["playerId"], "W" if t["type"] == "WAIVER" else "F"])
-                    pickups[i["playerId"]].append((t.get("scoringPeriodId") or 0, i["toTeamId"]))
 
     trades = completed_trades(txs)
     if any(not t["legs"] for t in trades):
@@ -162,7 +130,6 @@ def read_season(year, get, names, owner, draft_rosters=None):
         for t in trades:
             if not t["legs"] and known.get(t["ref"]):
                 t["legs"], t["src"] = known[t["ref"]], "card"
-        from_rosters(trades, rosters, pickups)
 
     rows = []
     for t in trades:
