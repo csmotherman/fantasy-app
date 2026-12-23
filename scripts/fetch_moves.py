@@ -4,7 +4,7 @@ Runs right after fetch_league.py, with the same ESPN_S2 and SWID secrets:
     ESPN_S2=... SWID=... python scripts/fetch_moves.py            # finished seasons already saved are skipped
     ESPN_S2=... SWID=... python scripts/fetch_moves.py --all      # fetch every season again
 
-What is saved: completed trades, completed pickups, and who was on each roster each week.
+What is saved: completed trades, completed pickups, and who was on each roster each week and in which spot.
 What is never saved: cookies, ESPN account IDs, and offers that were declined, cancelled or never answered.
 A season that fails to load keeps the data it already had.
 
@@ -15,7 +15,7 @@ import collections, datetime, json, os, pathlib, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from fetch_league import API, POSITIONS, ROOT, player_names
 
-BENCH = {20, 21}                       # bench and injured reserve
+FORMAT = 2                             # raise this when the saved format changes, and every season is fetched again
 
 
 def ask(url, cookies, view, flt=None, **params):
@@ -104,7 +104,7 @@ def read_season(year, get, names, owner):
                         people[p] = (who["fullName"], POSITIONS.get(who.get("defaultPositionId")))
                     if p not in rosters[week] and s["teamId"] in owner:
                         rosters[week][p] = s["teamId"]
-                        lineups[owner[s["teamId"]]].setdefault(week, []).extend([p, 0 if e.get("lineupSlotId") in BENCH else 1, round(pool.get("appliedStatTotal") or 0, 2)])
+                        lineups[owner[s["teamId"]]].setdefault(week, []).extend([p, e.get("lineupSlotId", 20), round(pool.get("appliedStatTotal") or 0, 2)])
     txs = list(txs.values())
 
     adds = []
@@ -161,7 +161,9 @@ def check(year, s):
 
 def main(everything=False):
     target, league = ROOT / "data" / "moves.json", json.loads((ROOT / "data" / "league.json").read_text(encoding="utf-8"))
-    old = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {"schema": 1, "players": {}, "seasons": {}}
+    old = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+    if old.get("schema") != FORMAT:
+        old = {"schema": FORMAT, "players": {}, "seasons": {}}
     cookies, league_id = {"espn_s2": os.environ.get("ESPN_S2"), "SWID": os.environ.get("SWID")}, int(os.environ.get("LEAGUE_ID") or 1378398)
     cookies = {k: v for k, v in cookies.items() if v}
     changed = False
@@ -193,7 +195,7 @@ def main(everything=False):
 
 def dump(d):
     j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
-    return '{"schema":1,"refreshed":' + j(d["refreshed"]) + ',\n"players":' + j(dict(sorted(d["players"].items()))) + ',\n"seasons":{\n' + ",\n".join(f'"{y}":' + j(s) for y, s in sorted(d["seasons"].items())) + "\n}}\n"
+    return '{"schema":' + j(d["schema"]) + ',"refreshed":' + j(d["refreshed"]) + ',\n"players":' + j(dict(sorted(d["players"].items()))) + ',\n"seasons":{\n' + ",\n".join(f'"{y}":' + j(s) for y, s in sorted(d["seasons"].items())) + "\n}}\n"
 
 
 if __name__ == "__main__":
