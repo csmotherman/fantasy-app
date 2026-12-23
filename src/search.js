@@ -22,6 +22,7 @@ export function createSearch(E,R){
   for(const {year:y} of E.seasons){
     add(y+" season","Seasons","seasons/"+y,"year recap history champion",E.podium.get(y)?.map(name).join(", ")||"In progress",6);
     for(const [id,t,tags] of [["standings","standings","table seeds ranks final place"],["bracket","playoffs","bracket championship semifinals final"],["weeks","weekly results","scores weeks games"],["analytics","analytics","charts schedule luck"],...(E.L.draft?.some(d=>d.s===y)?[["draft","draft","draft board picks players"]]:[]),["moves","trades and pickups","trade waiver waivers free agent transactions adds"]])add(y+" "+t,"Seasons","seasons/"+y+"/"+id,tags,"",5);
+    for(const t of E.teams.filter(t=>t.s===y))add(name(t.m)+" "+y+" team","Seasons","teams/"+y+"/"+E.manager.get(t.m).slug,"roster lineup lineups players "+(t.name||""),t.name||"",6);
     for(const w of new Set(E.reg.filter(x=>x.s===y).map(x=>x.p)))add(y+" week "+w,"Seasons","seasons/"+y+"/weeks?w="+w,"scores weekly results matchups","",8);
   }
   for(const r of R.filter(r=>r.available)){

@@ -50,3 +50,9 @@ test("getting a player back later doesn't hide what giving him up cost", () => {
     lineups: { a: { 1: [1, 2, 20], 2: [2, 2, 10], 3: [1, 2, 20, 2, 20, 10] }, b: { 1: [2, 2, 10], 2: [1, 2, 20], 3: [] } } } } });
   for (const x of M.trades[0].sides) assert.deepEqual(x.weeks.map(w => w.d), x.m === "a" ? [-10, -10] : [10, 10]);
 });
+test("every team page opens, and its roster adds up to the season's points", () => {
+  const E = build(JSON.parse(fs.readFileSync(new URL("../data/league.json", import.meta.url))), config); setEngine(E); E.moves = buildMoves(JSON.parse(fs.readFileSync(file)), E); const P = pages(E, buildRecords(E));
+  for (const t of E.teams) { clearTables(); const x = P.teams(String(t.s), E.manager.get(t.m).slug, new URLSearchParams("w=3")); assert.ok(x.includes("<h1") && x.includes("Week 3 lineup") && !/NaN|undefined|\[object|Unknown player/.test(x), t.s + t.m);
+    const r = E.moves.roster(t.s, t.m), reg = r.players.reduce((a, p) => a + [...p.by].filter(([w, z]) => z.st && w <= E.season.get(t.s).regWeeks).reduce((b, [, z]) => b + z.x, 0), 0); assert.ok(Math.abs(reg - t.pf) < .3, `${t.s} ${t.m} ${reg} ${t.pf}`); }
+  assert.equal(P.teams("2018", "noah-f", new URLSearchParams()), null);
+});

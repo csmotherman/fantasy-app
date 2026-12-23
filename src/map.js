@@ -29,7 +29,7 @@ export const HELP = [["explore", "All pages", "Every page on the site, in one li
 export const ALL = [...SECTIONS.flatMap(s => s.pages), ...HELP];
 
 // Pages that belong to a menu item without living under its address.
-const UNDER = [[/^analytics\/luck/, "unlucky"], [/^matchups/, "seasons"]];
+const UNDER = [[/^analytics\/luck/, "unlucky"], [/^matchups/, "seasons"], [/^teams/, "seasons"]];
 /** Which section and menu item an address belongs to. */
 export function locate(path) {
   const p = UNDER.find(([r]) => r.test(path))?.[1] || path;

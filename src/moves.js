@@ -1,6 +1,6 @@
 // Trades and pickups. Values come from the weekly rosters in data/moves.json, which loads only when a page needs it.
 import { sum } from "./engine.js";
-import { F, esc, plural, name, mgr, yr, title, tabs, panel, kv, table, heat, opt, board } from "./ui.js";
+import { F, esc, plural, name, mgr, yr, title, tabs, panel, kv, table, heat, lines, opt, board, gm, ord, avatar, INK } from "./ui.js";
 
 const SPOTS = { 0: "QB", 2: "RB", 4: "WR", 6: "TE", 16: "D/ST", 17: "K" }, FLEX = new Set(["RB", "WR", "TE"]), SPOT = { ...SPOTS, 23: "FLEX", 20: "BE", 21: "IR" }, ORDER = [0, 2, 4, 6, 23, 16, 17, 20, 21], BENCH = new Set([20, 21]);
 /** The lineup a manager would set from these players: highest priority first, in the league's real spots. */
@@ -94,7 +94,21 @@ export function buildMoves(raw, E) {
     const all = [...r].map(([p, [st, x, slot]]) => ({ p, x, st, slot })).sort((a, b) => ORDER.indexOf(a.slot) - ORDER.indexOf(b.slot) || b.x - a.x), start = all.filter(q => q.st), total = sum(start.map(q => q.x));
     return { start, bench: all.filter(q => !q.st), total, best: Math.max(total, sum(setLineup(all.map(q => ({ p: q.p, x: q.x, w: q.x + 1000 })), raw.seasons[y].slots, pos).map(q => q.x))) };
   };
-  return { lineup, swings, trades, byId: new Map(trades.map(t => [t.id, t])), adds, players, years, managers, pair, manager, season: new Map(seasons), refreshed: raw.refreshed };
+  /** Everyone a team had in one season: weeks, starts, points, and how each player came and went. */
+  const roster = (y, m) => {
+    const weeks = [...(rosters.get(y)?.get(m)?.keys() || [])].sort((a, b) => a - b); if (!weeks.length) return null;
+    const plain = n => n.replace(/ (Jr\.|Sr\.|II|III|IV|V)$/, "");          // ESPN adds and drops suffixes over time
+    const list = new Map(), end = weeks.at(-1), drafted = new Map((E?.L.draft || []).filter(d => d.s === y && d.m === m).map(d => [plain(d.player), d]));
+    for (const w of weeks) for (const [p, [st, x, slot]] of rosters.get(y).get(m).get(w)) { if (!list.has(p)) list.set(p, new Map()); list.get(p).set(w, { st, x, slot }); }
+    const deals = trades.filter(t => t.s === y && t.known && t.sides.some(x => x.m === m)), got = (t, p) => t.sides.find(x => x.m === m).got.some(g => g.p === p), gave = (t, p) => t.sides.some(x => x.m !== m && x.got.some(g => g.p === p));
+    return { weeks, players: [...list].map(([p, by]) => {
+      const q = [...by.values()], on = q.filter(z => z.st), first = Math.min(...by.keys()), last = Math.max(...by.keys()), who = players.get(p) || { name: "Unknown player" }, pick = drafted.get(plain(who.name)), inn = [];
+      if (pick) inn.push({ w: 0, how: "draft", r: pick.r, o: pick.o }); for (const t of deals) if (got(t, p)) inn.push({ w: t.w, d: t.d, how: "trade", id: t.id }); for (const a of adds) if (a.s === y && a.m === m && a.p === p) inn.push({ w: a.w, d: a.d, how: a.how });
+      inn.sort((a, b) => a.w - b.w || (a.d || "").localeCompare(b.d || "")); const out = last < end ? [...deals].reverse().find(t => gave(t, p) && t.w >= last && t.w <= last + 2) : null;
+      return { p, name: who.name, pos: who.pos, by, weeks: q.length, starts: on.length, pts: sum(on.map(z => z.x)), bench: sum(q.filter(z => !z.st).map(z => z.x)), best: Math.max(...q.map(z => z.x)), first, last, inn, out: last < end ? (out ? { how: "trade", id: out.id } : { how: "drop" }) : null };
+    }) };
+  };
+  return { roster, lineup, swings, trades, byId: new Map(trades.map(t => [t.id, t])), adds, players, years, managers, pair, manager, season: new Map(seasons), refreshed: raw.refreshed };
 }
 
 const FX = "Lineup effect: how many more points that manager\u2019s starters scored over the rest of the season than they would have without the trade. Flips count: if he traded those players again, what they turned into is included.";
@@ -190,6 +204,27 @@ export function movesPages(E) {
     return got.map(([w, l]) => panel(got.length > 1 ? `Lineups, week ${w}` : "Lineups", `<div class="two lineups">${l.map(col).join("")}</div>`, { note: "Left on the bench is how many more points the best possible lineup would have scored." })).join("") +
       (sw.length ? panel("Trades that decided it", `<ul class="plain flips">${sw.map(q => { const t = mv.byId.get(q.id), o = t.sides.find(z => z.m !== q.m), x = t.sides.find(z => z.m === q.m); return `<li><a href="#moves/trade/${t.id}">${name(q.m)} got ${x.got.map(p => esc(p.name)).join(", ")} from ${name(o.m)}</a> <small>${t.w ? "week " + t.w : "preseason"}, ${F.s1(q.w.d)} that week. ${q.w.flip > 0 ? "He'd have lost without it." : "He'd have won without it."}</small></li>`; }).join("")}</ul>`, { note: "An estimate: each one compares the real lineup with the one he'd have had without that trade and its flips." }) : "");
   });
+  /** One team in one season: who was on it, what they scored each week, and the lineup for any week. */
+  P.teams = (a, b, q) => {
+    const y = +a, m = id(b), t = m && E.teamOf.get(y + ":" + m); if (!t) return null;
+    const s = E.season.get(y), at = (z, k) => `teams/${z}/${slug(k)}`, mine = E.teams.filter(x => x.m === m).map(x => x.s).sort((x, z) => x - z), i = mine.indexOf(y), league = E.teams.filter(x => x.s === y).sort((x, z) => x.seed - z.seed);
+    const head = `<div class="step">${i > 0 ? `<a href="#${at(mine[i - 1], m)}">${mine[i - 1]}</a>` : "<span></span>"}<a href="#managers/${slug(m)}/seasons">All of ${name(m)}'s seasons</a>${i < mine.length - 1 ? `<a href="#${at(mine[i + 1], m)}">${mine[i + 1]}</a>` : "<span></span>"}</div>` +
+      title(esc(t.name || name(m)), `${mgr(m)}, ${yr(y)} season`, `<button type="button" class="quiet" data-copy>Copy link</button>`) + `<label class="team-pick"><span>Team</span><select data-jump>${opt(league.map(x => [at(y, x.m), `${E.manager.get(x.m).name}, ${x.name}`]), at(y, m))}</select></label>` +
+      panel("Season", kv([["Record", F.rec(t), F.p(t.pct)], ["Regular-season rank", ord(t.seed), `of ${league.length}`], ["Finish", s.complete ? ord(t.place) : "Not decided", t.result], ["Points", F.n(t.pf), t.scoreRank ? ord(t.scoreRank) + " in scoring" : ""], ["Points per game", F.d1(t.ppg)], t.a && ["Luck", F.s1(t.a.luck), "wins above expected"]]));
+    return head + need(mv => {
+      const r = mv.roster(y, m); if (!r) return `<div class="na"><strong>ESPN doesn't have this roster</strong></div>`;
+      const games = E.sides.filter(x => x.m === m && x.s === y), all = Object.keys(mv.season.get(y).lineups), avg = w => { const l = all.map(k => mv.lineup(y, k, w)?.total).filter(v => v != null); return l.length ? sum(l) / l.length : null; };
+      const wk = r.weeks.map(w => { const l = mv.lineup(y, m, w), g = games.find(x => x.g.weeks && x.g.len > 1 ? x.g.weeks.some(k => k[0] === w) : x.p === w), top = l.start.reduce((x, z) => !x || z.x > x.x ? z : x, null); return { w, l, g, x: l.total, avg: avg(w), left: l.best - l.total, top, rank: 1 + all.filter(k => (mv.lineup(y, k, w)?.total ?? -1) > l.total).length }; });
+      const pick = wk.find(x => x.w === +q.get("w")) || wk.at(-1), here = `#${at(y, m)}?w=`, event = e => e.how === "draft" ? `Drafted, round ${e.r}` : e.how === "trade" ? `<a href="#moves/trade/${e.id}">Trade${e.w ? ", week " + e.w : ""}</a>` : `${e.how === "W" ? "Waivers" : "Free agent"}${e.w ? ", week " + e.w : ""}`, came = x => x.inn[0] ? event(x.inn[0]) + (x.inn.length > 1 ? ` <small>and ${x.inn.length - 1} more</small>` : "") : `Week ${x.first} roster`;
+      const PO = ["QB", "RB", "WR", "TE", "K", "D/ST"], starters = r.players.filter(x => x.starts).sort((x, z) => PO.indexOf(x.pos) - PO.indexOf(z.pos) || z.pts - x.pts), top = Math.max(1, ...starters.map(x => x.best));
+      const versus = x => x.g ? gm(x.g.g.id, `${name(x.g.o)}`) : "No game";
+      return panel("Scoring by week", lines(wk.map(x => "Wk " + x.w), [{ name: name(m), v: wk.map(x => x.x), color: INK[3] }, { name: "League average", v: wk.map(x => x.avg), color: "#5f8f78" }], { h: 260, fmt: v => Math.round(v) }) +
+          table("tw", [{ k: "w", l: "Week", asc: 1, h: x => `<a href="${here}${x.w}">Week ${x.w}</a>` }, { k: "x", l: "Score", h: x => F.d2(x.x) }, { k: "op", l: "Against", v: x => x.g ? name(x.g.o) : "No game", h: versus, asc: 1 }, { k: "r", l: "Result", v: x => x.g?.r || "", h: x => x.g ? `<span class="res ${x.g.r}">${x.g.r}</span>${x.g.g.len > 1 ? " <small>over two weeks</small>" : ""}` : "\u2013" }, { k: "rank", l: "Week rank", asc: 1, h: x => `${ord(x.rank)} of ${all.length}` }, { k: "left", l: "Left on the bench", h: x => F.d2(x.left) }, { k: "top", l: "Top starter", v: x => x.top ? pl(x.top.p).name : "", h: x => x.top ? `${esc(pl(x.top.p).name)} ${F.d1(x.top.x)}` : "\u2013", asc: 1 }], wk, { sort: "w", dir: 1, label: "Scoring by week" })) +
+        panel(`Week ${pick.w} lineup`, `<nav class="chips" aria-label="Week">${wk.map(x => `<a href="${here}${x.w}"${x === pick ? ' aria-current="true"' : ""}>${x.w}</a>`).join("")}</nav><p class="team-week">${F.d2(pick.x)} points, ${pick.g ? "against " + versus(pick) : "no game that week"}</p><div class="two lineups"><div><h3>Starters</h3>${pick.l.start.length ? rows(pick.l.start) : `<p class="dim">Nobody started.</p>`}</div><div><h3>Bench</h3>${rows(pick.l.bench, undefined, true)}</div></div>`) +
+        panel(`Roster (${r.players.length})`, table("tr-roster", [{ k: "player", l: "Player", v: x => x.name, h: who, asc: 1 }, { k: "pts", l: "Points started", h: x => F.d1(x.pts), d: "What he scored while in the starting lineup" }, { k: "starts", l: "Starts" }, { k: "per", l: "Per start", v: x => x.starts ? x.pts / x.starts : null, h: x => F.d1(x.starts ? x.pts / x.starts : null) }, { k: "bench", l: "Points benched", h: x => F.d1(x.bench) }, { k: "best", l: "Best week", h: x => F.d1(x.best) }, { k: "weeks", l: "Weeks on team" }, { k: "inn", l: "How he got here", v: x => x.inn[0]?.w ?? 0, h: came, asc: 1 }, { k: "out", l: "Left", v: x => x.out ? x.last : 99, h: x => !x.out ? (s.complete ? "Finished here" : "Still here") : x.out.how === "trade" ? `<a href="#moves/trade/${x.out.id}">Traded after week ${x.last}</a>` : `Dropped after week ${x.last}`, asc: 1 }], r.players, { sort: "pts", size: 20, text: x => x.name + " " + (x.pos || ""), find: "Filter by player or position", label: "Roster" }), { note: "Everyone who was on the team in any week." }) +
+        panel("Player scores by week", heat(starters.map(x => ({ l: who(x), x })), r.weeks.map(w => ({ l: String(w), w })), (row, c) => { const z = row.x.by.get(c.w); return z ? { h: F.d1(z.x), a: z.st ? Math.max(.12, z.x / top) : null, cls: z.st ? "" : "sat", tip: `${row.x.name}, week ${c.w}: ${z.x.toFixed(1)}${z.st ? "" : " on the bench"}` } : null; }, { label: "Player scores by week" }), { note: "Everyone who started at least once. Green is a start, darker for more points. Gray was on the bench, and blank means not on the team." });
+    });
+  };
   const coverage = () => need(mv => panel("Trades and pickups", table("mvc", [{ k: "s", l: "Season", h: x => yr(x.s) }, { k: "t", l: "Trades" }, { k: "e", l: "ESPN's count" }, { k: "k", l: "With players listed" }, { k: "a", l: "Pickups" }, { k: "w", l: "Weeks of lineups" }], mv.years.map(s => { const q = mv.season.get(s), l = mv.trades.filter(t => t.s === s); return { s, t: l.length, e: q.official.trades, k: l.filter(t => t.known).length, a: q.adds.length, w: Math.max(...Object.values(q.lineups).map(w => Object.keys(w).length)) }; }), { sort: "s", csv: false }), { note: `Only completed moves are saved. Offers that were declined or withdrawn never leave ESPN. Last checked ${mv.refreshed}.` }));
   return { P, forGame, forSeason, forManager, forPair, coverage };
 }
