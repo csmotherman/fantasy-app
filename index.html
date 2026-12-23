@@ -21,7 +21,7 @@
 <nav id="tabs" aria-label="Main"></nav><a href="#more" id="moreBtn" data-more role="button">More</a>
 <dialog id="sheet" aria-label="All sections"><div class="dh"><h2>All sections</h2><button type="button" class="quiet" data-close>Close</button></div><nav></nav></dialog>
 <dialog id="find" aria-label="Search"><input id="findIn" type="search" placeholder="Search managers, seasons, games, records" aria-label="Search" autocomplete="off"><ul id="findOut" aria-live="polite"></ul></dialog>
-<dialog id="shareBox" aria-label="Share image"><div class="dh"><h2>Share image</h2><button type="button" class="quiet" data-close>Close</button></div><img id="shImg" alt=""><div class="row"><button type="button" id="shSend" hidden>Send it</button><a class="btn" id="shSave" download="league.png">Save image</a></div></dialog>
+<dialog id="shareBox" aria-label="Share image"><div class="dh"><h2 id="shHeading">Share image</h2><button type="button" class="quiet" data-close>Close</button></div><p class="note" id="shNote" hidden></p><img id="shImg" alt=""><div class="row share-actions"><button type="button" id="shSend" hidden>Share image</button><a class="btn" id="shSave" download="league.png">Save PNG</a><button type="button" class="quiet" id="shCopy" hidden>Copy image</button><button type="button" class="quiet" id="shLink">Copy page link</button></div></dialog>
 <div id="tip" role="status" hidden></div><div id="toast" role="status" hidden></div>
 <script type="module" src="src/app.js"></script>
 </body>

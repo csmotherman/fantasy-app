@@ -6,7 +6,9 @@ import { pages } from "./pages.js";
 import { FEATURES } from "./features.js";
 import * as I from "./insights.js";
 import { GUIDE } from "./guide.js";
-import { setEngine, wireTables, clearTables, mountCharts, card, esc, name, when, F } from "./ui.js";
+import { setEngine, wireTables, clearTables, mountCharts, exportChartModel, card, esc, name, when, F } from "./ui.js";
+
+import { renderVisualImage, visualShareTarget, exportFilename } from "./share.js";
 
 const $ = s => document.querySelector(s), main = $("#main");
 const NAV = [["home","Home"],["seasons","Seasons"],["managers","Managers"],["hall","Hall of Fame"],["records","Record Book"],["goat","GOAT Debate"],["explore","Explore"]], MORE = [["analytics/rankings","Rankings"],["guide","Stats guide"],["coverage","Data coverage"]];
@@ -78,11 +80,39 @@ $("#sheet").addEventListener("click", e => { if (e.target.closest("a")) $("#shee
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d || e.target.closest("[data-close]")) d.close(); }));
 
 /* ---------- Sharing ---------- */
+function openShare({url,title,filename=exportFilename(title),alt=title,note=""}) {
+  const dialog=$("#shareBox"), image=$("#shImg"), send=$("#shSend"), copyImage=$("#shCopy"), copyLink=$("#shLink");
+  let file=null,blob=null;
+  try {
+    const bytes=Uint8Array.from(atob(url.split(",")[1]),x=>x.charCodeAt(0));
+    blob=new Blob([bytes],{type:"image/png"});file=new File([blob],filename,{type:"image/png"});
+  } catch {}
+  $("#shHeading").textContent=title||"Share image";
+  $("#shNote").textContent=note;$("#shNote").hidden=!note;
+  image.src=url;image.alt=alt;$("#shSave").href=url;$("#shSave").download=filename;
+  send.hidden=!(file&&navigator.canShare?.({files:[file]}));
+  send.onclick=()=>navigator.share({title,files:[file]}).catch(e=>{if(e.name!=="AbortError")toast("Sharing failed. Save the image instead.");});
+  copyImage.hidden=!(blob&&navigator.clipboard?.write&&typeof ClipboardItem==="function");
+  copyImage.onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);toast("Image copied.");}catch{toast("Your browser blocked copying. Save the image instead.");}};
+  const pageLink=location.href;
+  copyLink.onclick=async()=>{try{await navigator.clipboard.writeText(pageLink);toast("Page link copied.");}catch{toast("Your browser blocked copying. Copy the address bar instead.");}};
+  if(!dialog.open)dialog.showModal();
+}
 document.addEventListener("click", async e => {
-  const s = e.target.closest("[data-share]"), c = e.target.closest("[data-copy]"), f = e.target.closest("[data-fact]");
+  const s = e.target.closest("[data-share]"), visual=e.target.closest("[data-visual-share]"), c = e.target.closest("[data-copy]"), f = e.target.closest("[data-fact]");
   if (f) { const l = I.facts(E), i = (l.findIndex(x => x.t === $("#fact").textContent) + 1) % l.length; $("#fact").textContent = l[i].t; $("#factGo").href = "#" + l[i].href; }
   if (c) { try { await navigator.clipboard.writeText(location.href); toast("Link copied."); } catch { toast("Your browser blocked copying. Copy the address bar instead."); } }
-  if (s) { const o = JSON.parse(s.dataset.share), url = await card(o); let file = null; try { file = new File([Uint8Array.from(atob(url.split(",")[1]), x => x.charCodeAt(0))], "league.png", { type: "image/png" }); if (!navigator.canShare?.({ files: [file] })) file = null; } catch {} $("#shImg").src = url; $("#shImg").alt = [o.title, o.big, ...o.rows.map(r => `${r.l} ${r.t}`)].filter(Boolean).join(", "); $("#shSave").href = url; $("#shSend").hidden = !file; $("#shSend").onclick = () => navigator.share({ files: [file] }).catch(() => {}); $("#shareBox").showModal(); }
+  if(visual){
+    const target=visualShareTarget(visual);
+    if(!target||visual.disabled)return;
+    visual.disabled=true;visual.setAttribute("aria-busy","true");
+    try{const result=await renderVisualImage(target,{league:E.L.name,updated:E.L.refreshed,chartModel:exportChartModel(target)});openShare(result);}
+    catch(error){console.error(error);toast("Couldn't generate this image. Try again.");}
+    finally{visual.disabled=false;visual.removeAttribute("aria-busy");}
+  } else if(s){
+    try{const o=JSON.parse(s.dataset.share),url=await card(o);openShare({url,title:o.title,alt:[o.title,o.big,...o.rows.map(r=>r.l+" "+r.t)].filter(Boolean).join(", ")});}
+    catch(error){console.error(error);toast("Couldn't generate this image. Try again.");}
+  }
 });
 
 const tip = $("#tip"), show = e => { const t = e.target.closest?.("[data-tip]"); if (!t) return tip.hidden = true; tip.textContent = t.dataset.tip; tip.hidden = false; const r = t.getBoundingClientRect(), w = tip.offsetWidth; tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px"; tip.style.top = (r.top > 60 ? r.top - tip.offsetHeight - 8 : r.bottom + 8) + "px"; };

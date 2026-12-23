@@ -189,3 +189,16 @@ dialog{border:1px solid var(--line);border-radius:12px;background:var(--s1);colo
   }
   .scroll>table.vs {min-width:280px}
 }
+
+/* Compact share affordance on every table and visual, not a full-width action. */
+.visual-sharebar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:6px}
+button.visual-share-icon{display:inline-flex;flex:none;align-items:center;justify-content:center;min-height:36px;width:36px;padding:0;background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:8px;touch-action:manipulation}
+button.visual-share-icon:hover,button.visual-share-icon:focus-visible{color:var(--ink);background:var(--s2);border-color:var(--gold)}
+.visual-share-icon svg{flex:none;fill:none}
+.tt>.visual-share-icon,.ph>.visual-share-icon{margin-left:auto}
+.ph>.visual-share-icon{align-self:center}
+#shareBox{width:min(860px,calc(100vw - 24px))}
+#shNote{margin:0 0 10px}
+#shImg{display:block;width:100%;max-height:64vh;object-fit:contain;border-radius:6px;background:#0d1310}
+.share-actions{justify-content:flex-start}
+@media(max-width:759px){button.visual-share-icon{min-height:40px;width:40px}.share-actions>*{flex:1 1 auto;justify-content:center}}
