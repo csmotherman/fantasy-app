@@ -231,6 +231,7 @@ export function featurePages(E,R){
  };
  P.whatif=(_,__,q)=>{
     const y=E.season.has(+q.get("y"))?+q.get("y"):E.currentYear, mode=["median","random","swap"].includes(q.get("mode"))?q.get("mode"):"median", teams=E.teams.filter(t=>t.s===y), options=teams.map(t=>[t.m,name(t.m)]), a=options.some(x=>x[0]===q.get("a"))?q.get("a"):options[0]?.[0], b=options.some(x=>x[0]===q.get("b"))?q.get("b"):options.find(x=>x[0]!==a)?.[0];
+    if(E.season.get(y).championOnly)return title("What If?","Replay history without changing anyone’s weekly scores.")+`<form class="filters" data-q="whatif">${select("y","Season",yearOptions(E),y)}</form>`+empty("Only the championship is known for this season. No matchup scores are available for simulations.")+link("seasons/"+y,"Official season");
     const cutoff=E.season.get(y).playoffTeams;
     const common=[{k:"rank",l:"New rank",asc:1},mcol,{k:"seed",l:"Official seed",asc:1},{k:"change",l:"Rank change",h:t=>t.change>0?"+"+t.change:String(t.change)},{k:"w",l:"Actual record",h:F.rec},{k:"cut",l:"Playoff cutoff",v:t=>t.rank<=cutoff?1:0,h:t=>t.rank<=cutoff?(t.seed>cutoff?"Moves in":"Inside"):(t.seed<=cutoff?"Moves out":"Outside")}];
     let body="";

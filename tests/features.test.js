@@ -22,12 +22,12 @@ test("GOAT presets produce finite bounded ranks and correct weighted score",()=>
  }
 });
 test("median adds exactly one result per scoring week and preserves official H2H record",()=>{
- for(const y of E.seasons.map(s=>s.year)){const rows=medianStandings(E,y);assert.ok(rows.length);for(const r of rows){
+ for(const y of E.seasons.filter(s=>!s.championOnly).map(s=>s.year)){const rows=medianStandings(E,y);assert.ok(rows.length);for(const r of rows){
  const games=E.reg.filter(x=>x.s===y&&x.m===r.m);assert.equal(r.med.n,games.filter(x=>x.once).length);assert.equal(r.actual.n,games.length);assert.equal(r.combined.n,r.actual.n+r.med.n);assert.equal(r.med.w,games.filter(x=>x.once&&x.x>x.med).length);assert.equal(r.med.t,games.filter(x=>x.once&&x.x===x.med).length);
  }}
 });
 test("swapped schedules conserve played fixtures and wins/losses, leave original data unchanged",()=>{
- for(const y of E.seasons.map(s=>s.year)){const ts=E.teams.filter(t=>t.s===y), before=JSON.stringify(E.L);const rows=swappedStandings(E,y,ts[0].m,ts[1].m);assert.ok(rows);assert.equal(rows.reduce((s,r)=>s+r.sim.n,0),E.games.filter(g=>g.s===y&&g.type===REG).length*2);assert.equal(rows.reduce((s,r)=>s+r.sim.w,0),rows.reduce((s,r)=>s+r.sim.l,0));assert.equal(JSON.stringify(E.L),before);assert.equal(swappedStandings(E,y,ts[0].m,ts[0].m),null);}
+ for(const y of E.seasons.filter(s=>!s.championOnly).map(s=>s.year)){const ts=E.teams.filter(t=>t.s===y), before=JSON.stringify(E.L);const rows=swappedStandings(E,y,ts[0].m,ts[1].m);assert.ok(rows);assert.equal(rows.reduce((s,r)=>s+r.sim.n,0),E.games.filter(g=>g.s===y&&g.type===REG).length*2);assert.equal(rows.reduce((s,r)=>s+r.sim.w,0),rows.reduce((s,r)=>s+r.sim.l,0));assert.equal(JSON.stringify(E.L),before);assert.equal(swappedStandings(E,y,ts[0].m,ts[0].m),null);}
 });
 test("unluckiness matches engine and counts only actual losses",()=>{
  for(const c of unluckiness(E)){assert.equal(c.deficit,-E.career(c.m).luck);assert.ok(c.medianLoss<=c.l&&c.topLoss<=c.l);assert.ok(Math.abs(c.per13-c.deficit/c.n*13)<1e-10);}

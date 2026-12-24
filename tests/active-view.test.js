@@ -34,6 +34,7 @@ test("active-only view preserves full historical career statistics and official 
   for(const y of original.seasons.map(s=>s.year)){
     const projected=medianStandings(E.history,y), baseline=medianStandings(original,y);
     assert.deepEqual(projected.map(({m,pct,rank})=>({m,pct,rank})),baseline.map(({m,pct,rank})=>({m,pct,rank})));
+    if(original.season.get(y).championOnly)continue;
     const [a,b]=E.teams.filter(t=>t.s===y).map(t=>t.m);
     assert.ok(swappedStandings(E.history,y,a,b));
   }

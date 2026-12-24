@@ -15,7 +15,9 @@ export const slug = n => n.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g,
 
 export function build(raw, config) {
   const C = config, L = raw;
-  const seasons = L.seasons.map(s => ({ ...s, complete: s.status === "complete" })).sort((a, b) => a.year - b.year);
+  // Historical title-only seasons never invent standings or games, and yield to imported seasons.
+  const manual = (C.historicalChampions || []).filter(h => h.year < L.year && L.managers.some(m => m.id === h.champion) && !L.seasons.some(s => s.year === h.year)).map(h => ({ year: h.year, status: "complete", podium: [h.champion], championOnly: true, source: h.source }));
+  const seasons = [...L.seasons, ...manual].map(s => ({ ...s, complete: s.status === "complete" })).sort((a, b) => a.year - b.year);
   const season = new Map(seasons.map(s => [s.year, s]));
   const currentYear = L.year;
   const names = new Map(L.managers.map(m => [m.id, m]));
@@ -128,6 +130,7 @@ export function build(raw, config) {
     if (memo.has(key)) return memo.get(key);
     const ok = y => !only || only.has(y), rows = teams.filter(t => t.m === m && ok(t.s)), pod = i => [...podium].filter(([y, p]) => ok(y) && p[i] === m).map(([y]) => y).sort((a, b) => a - b);
     const c = { m, name: names.get(m)?.name || m, titleYears: pod(0), ruYears: pod(1), thirdYears: pod(2) };
+    c.titleOnlyYears = c.titleYears.filter(y => season.get(y)?.championOnly);
     Object.assign(c, { titles: c.titleYears.length, runnerUps: c.ruYears.length, thirds: c.thirdYears.length }); c.finals = c.titles + c.runnerUps; c.podiums = c.finals + c.thirds;
     const src = summaryOf.get(m);
     if (rows.length) {
@@ -138,7 +141,7 @@ export function build(raw, config) {
       Object.assign(c, { playoffs: count("playoffs"), poRate: done.length ? count("playoffs") / done.length : null, doneSeasons: done.length, regTitles: count("regTitle"), scoringTitles: count("scoringTitle"), lasts: count("last"), triple: rows.filter(q => q.title && q.regTitle && q.scoringTitle).length,
         avgSeed: mean(rows.filter(q => q.playoffs).map(q => q.seed)), sosAp: mean(rows.map(q => q.sosAp).filter(v => v != null)) });
       const p = wb.filter(x => x.m === m && ok(x.s)), po = record(p), wk = p.flatMap(x => x.weeks.map(q => q.x)), known = p.every(x => x.weeks.length === x.len);
-      Object.assign(c, { pw: po.w, pl: po.l, pn: po.n, poPct: po.pct, poPpg: p.length ? sum(p.map(x => x.x)) / sum(p.map(x => x.len)) : null, poHighWeek: p.length && known ? Math.max(...wk) : null, poHighRound: p.length ? Math.max(...p.map(x => x.x)) : null, conv: c.playoffs ? c.titles / rows.filter(q => q.playoffs && season.get(q.s).complete).length : null });
+      Object.assign(c, { pw: po.w, pl: po.l, pn: po.n, poPct: po.pct, poPpg: p.length ? sum(p.map(x => x.x)) / sum(p.map(x => x.len)) : null, poHighWeek: p.length && known ? Math.max(...wk) : null, poHighRound: p.length ? Math.max(...p.map(x => x.x)) : null, conv: c.playoffs ? rows.filter(q => q.title && q.playoffs).length / rows.filter(q => q.playoffs && season.get(q.s).complete).length : null });
       if (c.conv !== null && !isFinite(c.conv)) c.conv = null; c.finalsPct = c.finals ? c.titles / c.finals : null;
       c.longW = best(runs(list, x => x.r === "W"))?.n || 0; c.longL = best(runs(list, x => x.r === "L"))?.n || 0;
     } else if (src && !only) Object.assign(c, { seasons: src.seasons, w: src.w, l: src.l, t: src.t, n: src.w + src.l + src.t, playoffs: src.playoffs, scoringTitles: src.scoringTitles, poRate: src.playoffs / src.seasons, doneSeasons: src.seasons, pct: (src.w + src.t / 2) / (src.w + src.l + src.t), fromSummary: true });
@@ -217,7 +220,9 @@ export function build(raw, config) {
   if (hasGames) for (const m of managers) {
     let w = 0, pf = 0, n = 0; const list = reg.filter(x => x.m === m.id), add = (kind, v, x) => milestones.push({ kind, v, m: m.id, s: x.s, p: x.p, g: x.g.id, n });
     for (const x of list) { n++; const w0 = w, p0 = pf; if (x.r === "W") w++; if (x.once) pf += x.x; for (let k = 25; k <= w; k += 25) if (w0 < k) add("wins", k, x); for (let k = 5000; k <= pf; k += 5000) if (p0 < k) add("points", k, x); if (n % 50 === 0) add("games", n, x); }
-    for (const [key, kind] of [["playoffs", "First playoff trip"], ["regTitle", "First regular-season title"], ["scoringTitle", "First scoring title"], ["title", "First championship"]]) { const t = teams.filter(t => t.m === m.id && t[key]).sort((a, b) => a.s - b.s)[0]; if (t) milestones.push({ kind, v: 1, m: m.id, s: t.s, seasonsIn: years(m.id).indexOf(t.s) + 1 }); }
+    for (const [key, kind] of [["playoffs", "First playoff trip"], ["regTitle", "First regular-season title"], ["scoringTitle", "First scoring title"]]) { const t = teams.filter(t => t.m === m.id && t[key]).sort((a, b) => a.s - b.s)[0]; if (t) milestones.push({ kind, v: 1, m: m.id, s: t.s, seasonsIn: years(m.id).indexOf(t.s) + 1 }); }
+    const firstTitle = career(m.id).titleYears[0];
+    if (firstTitle != null) milestones.push({ kind: "First championship", v: 1, m: m.id, s: firstTitle, seasonsIn: season.get(firstTitle)?.championOnly ? null : years(m.id).indexOf(firstTitle) + 1 });
   }
 
   /* ---------- Schedule simulation ---------- */

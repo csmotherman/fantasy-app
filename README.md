@@ -26,6 +26,8 @@ That saves `league.json` next to the notebook. Then, in this project:
 
 **Corrections:** add to `data/corrections.json`, for example `[{"id": "2021-3-14", "as": 101.2, "reason": "stat correction", "date": "2026-12-22"}]`. They're reapplied on every import and listed on the Data coverage page.
 
+**Historical championships without statistics:** `config.js` contains league-member-confirmed champions for years missing from the ESPN export (2017: Jett H.). These count for trophies and title-based rankings, but never create standings, matchup scores, playoff trips, or detailed career statistics. If ESPN later supplies that season, the imported record takes precedence.
+
 **Automatic updates (optional):** `.github/workflows/update.yml` refreshes the data on Tuesdays in season once you add `ESPN_S2` and `SWID` under Settings, Secrets and variables, Actions. It won't publish data that fails validation.
 
 Only people who can push to this repository can publish data. There's no admin login on the site, so there's nothing there to break into.
